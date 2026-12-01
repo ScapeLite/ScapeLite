@@ -14,6 +14,8 @@
 //     size presets in % of the screen) -- it registers with ui-scale.js (window.__ccUIReg, chrome mode) and adds its own items through window.__ccPanelMenu.
 //   - Position is remembered as the distance to the nearest screen edges (like anchor.js does for panels), size in pixels, so a resized game window keeps the
 //     window where it was relative to its edges and clamps it to the screen without forgetting the real size. Remembered per window (cc-modal-win).
+//   - FILL: a window shown fullscreen uses the whole overlay on any screen shape (the game's own box is a fixed 16:9 one and leaves bands on taller or
+//     wider windows): fitModal() below, Settings > Panel Mod > Full-Size Windows, per window with a right-click on the game's header. docs/UI-STYLING.md.
 // Implemented with CSS on .modal-container only (zoom + width/height + translate); nothing is re-parented, so drawers living inside the window
 // (Lever Advisor, ui-kit windowDrawer) move, resize and scale with it.
 (function () {
@@ -30,6 +32,35 @@
   const seeAllowed = () => setting('modalFloatEnabled', true) !== false;          // key kept from the old "Float" setting
   const snapFrac = () => Math.max(0.5, Math.min(1, (Number(setting('modalSnapPct', 80)) || 80) / 100));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ---------------------------------------------------------------- FILL MODEL (pure: scripts/test-modal-fit.js runs this block on its own)
+  // The game draws every big window as a fixed 1920 x 1080 box (in its own layout px) centred in a full-screen overlay, and zooms the whole UI by
+  // min(width / 1920, height / 1080). On any screen that is not 16:9 the overlay is therefore bigger than the box in one direction: a tall or square
+  // window leaves empty bands above and below it, an ultrawide one leaves bands left and right. fitModal() returns the layout size the box should have
+  // to use the whole overlay (minus a margin), never smaller than the game's own box (it only ever GROWS the window), with an optional cap so a 32:9
+  // screen does not stretch the content absurdly. All sizes are layout px (the game's zoom is applied on top).
+  //#core-begin
+  function fitModal(o) {
+    const nw = o.natW > 0 ? o.natW : 1920, nh = o.natH > 0 ? o.natH : 1080;
+    const ovW = Number(o.ovW) || 0, ovH = Number(o.ovH) || 0;
+    if (!(ovW > 0 && ovH > 0)) return { w: nw, h: nh, fill: false };
+    const m = Math.max(0, Math.min(200, Number(o.margin) || 0));
+    const mw = Number(o.maxW) > 0 ? Math.max(Number(o.maxW), nw) : Infinity, mh = Number(o.maxH) > 0 ? Math.max(Number(o.maxH), nh) : Infinity;
+    let w = Math.min(ovW - 2 * m, mw), h = Math.min(ovH - 2 * m, mh);
+    w = Math.max(w, Math.min(nw, ovW)); h = Math.max(h, Math.min(nh, ovH));   // never below the game's own box (where it fits at all)
+    w = Math.round(w); h = Math.round(h);
+    return { w, h, fill: w > nw || h > nh };
+  }
+  //#core-end
+  const NAT_W = 1920, NAT_H = 1080;
+  const fillSetting = () => setting('modalFillEnabled', true) !== false;
+  const fillMargin = () => clamp(Number(setting('modalFillMargin', 0)) || 0, 0, 60);
+  const fillMaxW = () => { const v = Number(setting('modalFillMaxW', 2800)); return v > 0 ? Math.max(1920, v) : 0; };   // 0 = no limit
+  let fillOver = {};   // per window: false = this window keeps the game's own fixed box
+  const LS_FILL = 'cc-modal-fill';
+  try { fillOver = JSON.parse(localStorage.getItem(LS_FILL) || '{}') || {}; } catch (e) { fillOver = {}; }
+  const saveFill = () => { try { localStorage.setItem(LS_FILL, JSON.stringify(fillOver)); } catch (e) { /* storage blocked */ } };
+  const fillOn = (id) => fillSetting() && fillOver[id] !== false;
   const uiZoom = () => { const u = document.getElementById('ui-container'); const z = u ? parseFloat(getComputedStyle(u).zoom) : 1; return z > 0 ? z : 1; };
   const VH = () => (window.__ccVH ? window.__ccVH() : window.innerHeight);          // bottom of the usable screen (above the bottom info bar)
   const top = () => ((window.__ccEdge && window.__ccEdge.top) || 0) + BAR;              // lowest the window's top edge may go: below the top info bar and its own title bar
@@ -137,7 +168,12 @@ body.cc-mw-see.cc-modal-in .modal-overlay{background:rgba(0,0,0,.55) !important;
   const clickClose = () => { const c = container(), b = c && Array.from(c.querySelectorAll('.modal-close')).find((x) => x.getClientRects().length); if (b) b.click(); };   // the player's own click on the game's close button
 
   // ---------------------------------------------------------------- render
-  let lastCss = '', op = null, inside = false, raf = 0;
+  let lastCss = '', op = null, inside = false, raf = 0, lastFill = false, roEl = null, ro = null;
+  // the overlay changes size with the window and the game's zoom: follow it in the same frame instead of waiting for the 100 ms tick
+  function watchOverlay(o) {
+    if (roEl === o || typeof ResizeObserver !== 'function') return;
+    try { if (ro) ro.disconnect(); ro = new ResizeObserver(() => { if (!op) render(); }); ro.observe(o); roEl = o; } catch (e) { ro = null; roEl = null; }
+  }
   function render() {
     if (!document.head || !document.body) return;
     if (!style.isConnected) document.head.appendChild(style);
@@ -154,8 +190,20 @@ body.cc-mw-see.cc-modal-in .modal-overlay{background:rgba(0,0,0,.55) !important;
         `width:${(g.w / (k.x * g.s) - pad[0]).toFixed(2)}px !important;height:${(g.h / (k.y * g.s) - pad[1]).toFixed(2)}px !important;zoom:${g.s.toFixed(4)} !important;` +
         `translate:${((g.x - o.left) / (k.x * g.s)).toFixed(2)}px ${((g.y - o.top) / (k.y * g.s)).toFixed(2)}px !important;border-top-left-radius:0 !important;border-top-right-radius:0 !important;box-shadow:0 14px 44px rgba(0,0,0,.6)}`;
     }
+    // fullscreen: use the whole overlay on any aspect ratio (see fitModal); the game's own 1920 x 1080 box stays the "natural" size for the window maths
+    let fillNow = false;
+    if (full && fillOn(id)) {
+      const o = ov(), f = fitModal({ ovW: o.clientWidth, ovH: o.clientHeight, natW: nat.w > 0 ? nat.w : NAT_W, natH: nat.h > 0 ? nat.h : NAT_H, margin: fillMargin(), maxW: fillMaxW() });
+      if (f.fill) {
+        fillNow = true;
+        css += `body.cc-mw-fill .modal-overlay .modal-container{max-width:none !important;max-height:none !important;width:${f.w}px !important;height:${f.h}px !important}`;
+        watchOverlay(o);
+      }
+    }
+    B.toggle('cc-mw-fill', fillNow);
     if (css !== lastCss) { lastCss = css; style.textContent = css; }
-    if (full) { const r = c.getBoundingClientRect(); if (r.width > 300 && r.height > 200) { const k = gains(); nat = { w: r.width / k.x, h: r.height / k.y }; } }
+    if (full && !fillNow && !lastFill) { const r = c.getBoundingClientRect(); if (r.width > 300 && r.height > 200) { const k = gains(); nat = { w: r.width / k.x, h: r.height / k.y }; } }   // the natural size is only measured while the game's own box is showing
+    lastFill = fillNow;
     // bar and handles hug the real window rect
     const r = on ? c.getBoundingClientRect() : null, lock = locked();
     if (win && r && r.width > 40) {
@@ -273,6 +321,19 @@ body.cc-mw-see.cc-modal-in .modal-overlay{background:rgba(0,0,0,.55) !important;
   life.on(document, 'focusout', () => { setTimeout(() => { if (!inside && !focusIn()) document.body.classList.remove('cc-modal-in'); }, 0); }, true);
   life.on(document.documentElement, 'mouseleave', () => { inside = false; if (!focusIn()) document.body.classList.remove('cc-modal-in'); });
   life.on(window, 'resize', render);
+  // right-click the game's own window header (fullscreen look): fill the screen on / off for THIS window, and make it a movable window
+  life.on(document, 'contextmenu', (ev) => {
+    if (!enabled() || !isOpen() || op) return;
+    const t = ev.target, hdr = t && t.closest ? t.closest('.modal-overlay .modal-header') : null;
+    if (!hdr || t.closest(INTERACTIVE) || isWin(wins[tabId()])) return;
+    const U = window.__ccUI; if (!U || !U.menu) return;
+    const id = tabId();
+    ev.preventDefault(); ev.stopPropagation();
+    U.menu([
+      { label: 'Fill the whole screen', checked: () => fillOn(id), disabled: !fillSetting(), hint: fillSetting() ? '' : 'turned off in Settings', onClick: () => { if (fillOver[id] === false) delete fillOver[id]; else fillOver[id] = false; saveFill(); render(); } },
+      { label: 'Make it a movable window', onClick: () => toWindow(id, 0.75) },
+    ], ev.clientX, ev.clientY);
+  }, true);
 
   // buttons on the title bar (the player's own clicks)
   [bSee, bMax, bX].forEach((b) => { b.addEventListener('mousedown', (e) => e.stopPropagation()); b.addEventListener('pointerdown', (e) => e.stopPropagation()); });
@@ -314,14 +375,14 @@ body.cc-mw-see.cc-modal-in .modal-overlay{background:rgba(0,0,0,.55) !important;
   register(); render();
 
   function teardown() {
-    life.dispose(); cancelAnimationFrame(raf); try { menuOff && menuOff(); } catch (e) {}
+    life.dispose(); cancelAnimationFrame(raf); try { ro && ro.disconnect(); } catch (e) {} try { menuOff && menuOff(); } catch (e) {}
     bar.remove(); lbl.remove(); DIRS.forEach((d) => handles[d].remove()); style.remove(); base.remove();
-    document.body.classList.remove('cc-mw', 'cc-mw-see', 'cc-mw-drag', 'cc-modal-in');
+    document.body.classList.remove('cc-mw', 'cc-mw-see', 'cc-mw-drag', 'cc-modal-in', 'cc-mw-fill');
     if (window[NS] && window[NS].teardown === teardown) delete window[NS];
     return 'cc modal-resize torn down';
   }
   window[NS] = {
-    version: 2, teardown, refresh: render, get wins() { return JSON.parse(JSON.stringify(wins)); },
+    version: 3, teardown, refresh: render, fitModal, fillOn: (id) => fillOn(id || tabId()), setFill: (id, on) => { id = id || tabId(); if (on === false) fillOver[id] = false; else delete fillOver[id]; saveFill(); render(); }, get fillState() { return { on: document.body.classList.contains('cc-mw-fill'), margin: fillMargin(), maxW: fillMaxW() }; }, get wins() { return JSON.parse(JSON.stringify(wins)); },
     toWindow: (id, frac) => toWindow(id || tabId(), frac), toFull: (id) => toFull(id), align, sizePct, geom: (id) => { const e = wins[id || tabId()]; return e ? geom(e) : null; },
   };
   console.log('[cc] modal-resize loaded');

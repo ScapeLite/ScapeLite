@@ -109,7 +109,7 @@
       const r = d.getBoundingClientRect(), sr = s.getBoundingClientRect();
       const right = r.right + 4 + sr.width <= innerWidth - 4;
       s.style.left = Math.max(4, right ? r.right + 4 : r.left - sr.width - 4) + 'px';
-      s.style.top = Math.max(4, Math.min((window.__ccVH ? window.__ccVH() : window.innerHeight) - sr.height - 4, r.top - 6)) + 'px';
+      s.style.top = Math.max(4, Math.min((window.__ccVH ? window.__ccVH() : window.innerHeight) - sr.height - 4, r.top - 6)) + 'px'; try { window.__ccUI.clampToViewport(s, 4); } catch (e) { /* kit not there */ }
       sub = s;
     };
     items.forEach((it) => {
@@ -128,7 +128,7 @@
     document.body.appendChild(m);
     const r = btn.getBoundingClientRect(), mr = m.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(innerWidth - mr.width - 4, r.left)) + 'px';
-    m.style.top = Math.min((window.__ccVH ? window.__ccVH() : window.innerHeight) - mr.height - 4, r.bottom + 2) + 'px';
+    m.style.top = Math.min((window.__ccVH ? window.__ccVH() : window.innerHeight) - mr.height - 4, r.bottom + 2) + 'px'; try { window.__ccUI.clampToViewport(m, 4); } catch (e) { /* kit not there */ }
     menu = m; owner = btn;
   }
 

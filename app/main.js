@@ -61,13 +61,23 @@ function wdLog(text, problem) {
   if (problem) lastProblem = { text: problem, at: Date.now() };
 }
 
+// The command line of a verified process is reused for 10 minutes (overlay/watchdog.js cachedCommand): looking it up starts powershell.exe and WMI.
+// A dead pid is still noticed at once (alivePid costs nothing); a changed pid or lock file is looked up again.
+const cmdCache = {};
 function judge(name) { // lock file -> pid alive -> really that program (pids get reused) -> verdict
   const P = require('../overlay/paths');
   const lock = wd.readLock(P.state(name + '.lock'));
   const alive = lock.exists && wd.alivePid(lock.pid);
   return new Promise((resolve) => {
-    const done = (cmd) => resolve(Object.assign(wd.judgeProcess(lock, alive, cmd, name), { lock }));
-    if (lock.exists && alive) wd.commandLine(lock.pid, done); else done(null);
+    const finish = (cmd, fresh) => {
+      const v = wd.judgeProcess(lock, alive, cmd, name);
+      if (fresh) wd.rememberCommand(cmdCache, name, lock, cmd, v.verdict, Date.now());
+      resolve(Object.assign(v, { lock }));
+    };
+    const hit = lock.exists && alive ? wd.cachedCommand(cmdCache, name, lock, Date.now()) : null;
+    if (hit) finish(hit, false);
+    else if (lock.exists && alive) wd.commandLine(lock.pid, (cmd) => finish(cmd, true));
+    else finish(null, true);
   });
 }
 

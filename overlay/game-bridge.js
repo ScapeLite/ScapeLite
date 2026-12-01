@@ -16,7 +16,7 @@
   // the option's node or that node's nearest bank, or a 'kill' step names the
   // option's mob. isCurrent = it is the quest's current step (else a future step).
   var diaryStatic = null;
-  var nodeIndex = null, dpsCache = null, projMemo = null; var riskMemo = null, riskAt = 0, riskKey = ''; var huntMemo = null, huntAt = 0;
+  var nodeIndex = null, dpsCache = null, projMemo = null, dailyBest = null; var riskMemo = null, riskAt = 0, riskKey = ''; var huntMemo = null, huntAt = 0;
   // getSkillXpBonus walks every item of the game each call (about 0.1 ms) and a projection asks for it per option: ask once per skill per projection
   var bonusMemo = {}, bonusAt = 0;
   var chatLineNodes = new WeakMap(), chatLineIds = new WeakMap(), chatLineSeq = 0;   // chatHidden(): one detached line and one id per game chat message
@@ -50,6 +50,35 @@
     }
     return out;
   }
+  // Slay specials: the equipment slot 'special' can hold The Extender (effect slay_skip: skipChance = the chance a slayer kill does NOT count toward the task, "you still get all XP
+  // and loot") or The Reducer (effect slay_double: doubleChance = the chance a kill counts as TWO toward the task, "still one loot roll"). The server rolls them per kill, so a task of N
+  // counted kills takes more kills with an Extender and fewer with a Reducer, and every per-kill number (time, XP of all skills, loot) scales with the kills really fought.
+  // Expected kills to reach N counted: Extender N / (1 - p) exactly; Reducer by the recurrence f(n) = 1 + (1-p) f(n-1) + p f(n-2), f(n<=0) = 0 (a double kill may overshoot the end).
+  //#slay-special-begin
+  function slayKillsFor(effect, chance, n) {
+    n = Math.max(0, Math.round(+n || 0)); var p = +chance;
+    if (!(n > 0) || !(p > 0) || !(p < 1)) return n;
+    if (effect === 'slay_skip') return n / (1 - p);
+    if (effect === 'slay_double') {
+      var f = [0, 1];                                   // f[0] = 0, f[1] = 1 (one kill always counts for at least one)
+      for (var i = 2; i <= n; i++) f[i] = 1 + (1 - p) * f[i - 1] + p * f[i - 2];
+      return f[n];
+    }
+    return n;
+  }
+  //#slay-special-end
+  // the special worn in a combat loadout, as the game's item data describes it (read only); null when none, unknown, or the setting is off
+  function slaySpecialOf(loadout) {
+    try {
+      var on = true; try { if (window.__ccPluginSettings && window.__ccPluginSettings.get('slaySpecials') === false) on = false; } catch (e) { /* settings not there */ }
+      if (!on || !loadout) return null;
+      var eq = (G.equipmentLoadouts || {})[loadout], id = eq && eq.special, it = id && G.itemsData && G.itemsData[id], sp = it && it.special;
+      if (!sp || (sp.effect !== 'slay_skip' && sp.effect !== 'slay_double')) return null;
+      var pr = sp.params || {}, chance = sp.effect === 'slay_skip' ? pr.skipChance : pr.doubleChance;
+      if (!(chance > 0 && chance < 1)) return null;
+      return { id: id, name: it.name || id, family: sp.id || '', effect: sp.effect, chance: chance, desc: sp.desc || '' };
+    } catch (e) { return null; }
+  }
   // Slay (kill) tasks: XP from damage dealt. A kill deals ~the mob's HP
   // (life x LIFE_HP_MULT); that damage becomes XP at COMBAT_XP_CHOSEN (0.5x) for
   // the chosen skill (Accuracy toggle -> accSkill, Strength toggle -> strSkill of
@@ -74,6 +103,10 @@
       style = stats ? Y.resolveCombatStyle(stats.attackStyle, loadout) : null;
       map = style ? Y.COMBAT_STYLE_MAP[style] : null;
     } catch (e) {}
+    // The Extender / The Reducer worn in this loadout change how many kills a task of `target` counted kills really takes (see slayKillsFor): `kills` becomes the expected kills fought,
+    // `killsCounted` stays the number the game counts toward the task; the dashboard's Slay XP (for the counted kills) is scaled by the same factor.
+    var killsCounted = kills, sp = slaySpecialOf(loadout), km = 1;
+    if (sp && kills > 0) { var ke = slayKillsFor(sp.effect, sp.chance, kills); km = ke / kills; kills = ke; }
     var strength = ((auto && auto.xpToggle) || G.combatXpToggle) === 'strength';
     var chosenSkill = map ? (strength ? map.strSkill : map.accSkill) : null;
     var secSkill = strength ? 'defend' : 'dodge';
@@ -82,7 +115,7 @@
     // stays about 2.0 like a normal task, while life, spirit and the secondary skill per slay XP are half of a normal task's). Life, spirit and the secondary skill are not doubled.
     var k = function (m, dbl) { return hp * m * kills * (dbl && t.lucky ? 2 : 1); };
     var chosenXp = k(Y.COMBAT_XP_CHOSEN_MULTIPLIER, true) * (1 + bn(chosenSkill)), lifeXp = k(Y.COMBAT_XP_LIFE_MULTIPLIER) * (1 + bn('life')), secXp = k(Y.COMBAT_XP_SECONDARY_MULTIPLIER) * (1 + bn(secSkill));
-    var slayXp = (p && Number.isFinite(p.totalXp) ? p.totalXp : (mob.slayXPOnKill || 0) * kills) * (1 + bn('slay'));
+    var slayXp = (p && Number.isFinite(p.totalXp) ? p.totalXp * km : (mob.slayXPOnKill || 0) * kills) * (1 + bn('slay'));
     var spiritXp = (mob.spiritXPOnKill || 0) * kills * (1 + bn('spirit'));
     // Time with the SAME loadout the fight will use (the dashboard projection
     // always uses the equipped loadout): kills x (kill seconds + respawn).
@@ -92,7 +125,8 @@
       if (ks && ks > 0) timeSec = kills * (ks + D._respawnSec());
     } catch (e) {}
     return {
-      kills: kills, hp: hp, style: style, toggle: strength ? 'strength' : 'accuracy', loadout: loadout, auto: !!auto,
+      kills: kills, killsCounted: killsCounted, special: sp ? { id: sp.id, name: sp.name, family: sp.family, effect: sp.effect, chance: sp.chance, mult: km } : null,
+      hp: hp, style: style, toggle: strength ? 'strength' : 'accuracy', loadout: loadout, auto: !!auto,
       slay: slayXp, spirit: spiritXp, chosenSkill: chosenSkill, chosen: chosenXp, life: lifeXp, secSkill: secSkill, sec: secXp,
       total: slayXp + spiritXp + chosenXp + lifeXp + secXp, timeSec: timeSec,
     };
@@ -672,7 +706,10 @@
         var tiers = {}, levels = {};
         Object.keys(eq).forEach(function (id) { if (G.itemsData[id] && G.itemsData[id].tier != null) tiers[id] = G.itemsData[id].tier; });
         ['smith', 'craft', 'imbue', 'brew'].forEach(function (k) { if (G.skills[k]) levels[k] = G.skills[k].level; });
-        return { equip: eq, finishing: (Y && Y.FINISHING_RECIPES) || [], held: bridge.held(), xp: xp, names: names, logged: logged, tiers: tiers, levels: levels };
+        // bonus = the skill's XP bonus the game adds to every craft (XP = base x (1 + bonus), the same number the queue and the XP tracker use); save = the chance a craft keeps its materials
+        var bonus = {}, save = {};
+        ['smith', 'craft', 'imbue', 'brew'].forEach(function (k) { try { bonus[k] = G.getSkillXpBonus(k) || 0; } catch (e1) { bonus[k] = 0; } try { save[k] = G._getDoubleGatherChance(k) || 0; } catch (e2) { save[k] = 0; } });
+        return { equip: eq, finishing: (Y && Y.FINISHING_RECIPES) || [], held: bridge.held(), xp: xp, names: names, logged: logged, tiers: tiers, levels: levels, bonus: bonus, save: save };
       } catch (e) { return null; }
     },
     // Item categories for the Bank Tools plugin: compact item records + which skill produces which items (D.itemSources).
@@ -852,6 +889,14 @@
         if (nowT - camSavedAt > 3000) { camSavedAt = nowT; var all = loadCam(); all[camKey] = { z: G.targetZoom, o: Y.COMBAT_VIEW_Y_OFFSET || 0 }; saveCam(all); }
         return { fits: true };
       } catch (e) { return null; }
+    },
+    // The Extender / The Reducer worn in the loadout the fight window shows (read only): { id, name, family, effect, chance, mult (expected kills per counted kill for a 100 kill task) } or null.
+    // kills(n) = the kills really fought for a task of n counted kills (n itself when no special is worn). Slay pages and advisors use it so their per-task numbers match the game.
+    slaySpecial: function () {
+      try { var sp = slaySpecialOf(fightLoadout() || G.equippedLoadout || G.activeLoadout); if (!sp) return null; sp.mult = slayKillsFor(sp.effect, sp.chance, 100) / 100; return sp; } catch (e) { return null; }
+    },
+    slayKills: function (n) {
+      try { var sp = slaySpecialOf(fightLoadout() || G.equippedLoadout || G.activeLoadout); return sp ? slayKillsFor(sp.effect, sp.chance, n) : n; } catch (e) { return n; }
     },
     // What each mob is worth per kill and per second (with the loadout the fight window shows), plus XP-boost drops / collections still missing.
     // Feeds the Lever Advisor's slay page. Read only.
@@ -1059,6 +1104,66 @@
         var u = G.unlocks && G.unlocks.queueInserts, can = false; if (u) for (var k in u) if (u[k]) can = true;
         var at = G.queueInsertAt;
         return { movable: can, at: (typeof at === 'number' && isFinite(at) && at >= 0) ? Math.floor(at) : null, min: (Q && Q.MIN_INSERT) || 1 };
+      } catch (e) { return null; }
+    },
+    // A cheap signature of everything dailyTools() depends on (the UTC day, which tools are ready, and each queued task's picked option with its lucky / tool flags): the card layer
+    // keeps dailyTools() cached until this changes, so a hover card has the answer ready before it is drawn.
+    dailyToolsSig: function () {
+      try {
+        var dayMs = (Y && Y.LUCKY_STAMP_DAY_MS) || 864e5, today = (Y && typeof Y.luckyStampDay === 'function') ? Y.luckyStampDay() : Math.floor(Date.now() / dayMs);
+        var f = function (n) { try { return typeof G[n] === 'function' ? (G[n]() ? '1' : '0') : '?'; } catch (e) { return '?'; } };
+        var sig = [today, f('luckyStampReady'), f('bountySealReady'), f('mastersWritReady'), f('hasLuckyStamp'), f('hasBountySeal'), f('hasMastersWrit')].join('');
+        var P = bridge.project(), tq = G.taskQueue || [];
+        (P.slots || []).forEach(function (s) {
+          var o = s.options && s.options[s.selected], ro = tq[s.index] && tq[s.index].options && tq[s.index].options[s.selected], rt = (ro && ro.task) || {};
+          sig += '|' + s.index + ':' + s.selected + ':' + (o ? o.act + ':' + (o.qty || 0) : '') + ':' + (rt.lucky ? 'l' : '') + (rt.stamped ? 's' : '') + (rt.bounty ? 'b' : '') + (rt.written ? 'w' : '');
+        });
+        return sig;
+      } catch (e) { return null; }
+    },
+    // ---- Daily queue tools (patch v1.0.6): Lucky Stamp, Bounty Seal and Master's Writ. Read only: which ones you own, which are ready today, and the queued tasks with
+    // their tool flags and projected XP, so ScapeLite can say where a tool pays most. Nothing is applied or pressed. Every field has a fallback (null = unknown): the game may rename things.
+    // A tool is ready when you own it and today's UTC day is not the day it was last used (the game's own luckyStampReady / bountySealReady / mastersWritReady).
+    dailyTools: function () {
+      try {
+        var dayMs = (Y && Y.LUCKY_STAMP_DAY_MS) || 864e5, now = Date.now();
+        var today = (Y && typeof Y.luckyStampDay === 'function') ? Y.luckyStampDay() : Math.floor(now / dayMs);
+        var call = function (name) { try { return typeof G[name] === 'function' ? !!G[name]() : null; } catch (e) { return null; } };
+        var tool = function (has, ready, dayKey) {
+          var owned = call(has), rd = call(ready), used = null;
+          if (owned === true && rd === false) used = (typeof G[dayKey] === 'number') ? G[dayKey] === today : true;
+          return { owned: owned, ready: owned === true ? rd : (owned === false ? false : null), usedToday: used };
+        };
+        var tools = { stamp: tool('hasLuckyStamp', 'luckyStampReady', 'luckyStampDay'), seal: tool('hasBountySeal', 'bountySealReady', 'bountySealDay'), writ: tool('hasMastersWrit', 'mastersWritReady', 'mastersWritDay') };
+        var rows = [], P = bridge.project(), tq = G.taskQueue || [];
+        (P.slots || []).forEach(function (s) {
+          var o = s.options && s.options[s.selected]; if (!o) return;
+          var ro = tq[s.index] && tq[s.index].options && tq[s.index].options[s.selected], rt = (ro && ro.task) || {};
+          var nm = rt.activityName || (rt.taskId && G.mobTypes && G.mobTypes[rt.taskId] && G.mobTypes[rt.taskId].name) || o.act || '';
+          var sec = isFinite(o.timeSec) ? o.timeSec : null, xp = isFinite(o.totalXp) ? o.totalXp : null;
+          rows.push({ index: s.index, name: nm, node: rt.nodeName || '', kind: o.kind, skill: o.skill, act: o.act, qty: o.qty || 0, lucky: !!(o.lucky || rt.lucky),
+            tool: rt.stamped ? 'stamp' : rt.bounty ? 'seal' : rt.written ? 'writ' : null, tutorial: o.skill === 'tutorial' || rt.skill === 'tutorial',
+            xp: xp, sec: sec, xpHr: xp != null && sec > 0 ? xp / sec * 3600 : null, slay: o.kind === 'slay' });
+        });
+        // Master's Writ: the best skilling activities you can do (XP an hour with your skill XP bonus), only worked out while the Writ is ready; kept for a minute
+        var best = null;
+        if (tools.writ.ready) {
+          if (dailyBest && now - dailyBest.at < 60000) best = dailyBest.list;
+          else {
+            var list = [];
+            (bridge.oddsSkills() || []).forEach(function (sk) {
+              if (sk.quests || !sk.id) return;
+              var tiers = bridge.oddsTiers(sk.id) || [], bonus = 0; try { bonus = G.getSkillXpBonus(sk.id) || 0; } catch (e) { bonus = 0; }
+              tiers.forEach(function (a) {
+                if (!a.open) return; var v = bridge.activityValue(sk.id, a.id); if (!v || !(v.t > 0)) return;
+                list.push({ skill: sk.id, skillName: sk.name, act: a.id, name: a.name, xpHr: v.x * (1 + bonus) / v.t * 3600, secPerAction: v.t / 100 });
+              });
+            });
+            list.sort(function (a, b) { return b.xpHr - a.xpHr; });
+            best = list.slice(0, 5); dailyBest = { at: now, list: best };
+          }
+        }
+        return { ok: true, day: today, nextResetMs: (today + 1) * dayMs, now: now, tools: tools, rows: rows, writBest: best };
       } catch (e) { return null; }
     },
     // ---- Roll odds (read only): how the game picks a new task, with the game's own formulas (its Skills Customization window S and its Slay Masters window W).

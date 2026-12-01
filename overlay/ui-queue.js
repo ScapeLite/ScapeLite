@@ -23,7 +23,96 @@
   const skillIcon = (sk) => '/assets/icons/skills/' + sk + '.png';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const E = () => window.__ccEdge || { top: 0, bottom: 0 };
+  // ON-SCREEN RULE (ui-kit.js place / clampToViewport): after any hand placement the real rectangle is clamped into the viewport.
+  const onScreen = (e, m) => { try { const K = window.__ccUI; if (K && K.clampToViewport && e) K.clampToViewport(e, m == null ? 6 : m); } catch (er) { /* kit not there */ } };
   const setting = (k, d) => { try { const v = window.__ccPluginSettings.get(k); return v === undefined ? d : !!v; } catch (e) { return d; } };
+
+  // ---------------------------------------------------------------- the move queue (a pure core, tested in node: scripts/test-queue-moves.js)
+  // A drag of a card (or of the NEW TASKS bar) is handed to the game as pointer events on the game's own rows. The game then takes a moment to reorder its data, and until it
+  // has, a second move would be replayed on rows that no longer match. So moves are SERIAL: the card is shown in its new place at once (optimistic), each move waits until the
+  // game's panel is in step with its data, is replayed, and is checked against the game's own order before the next one starts. Moves of the same card made in a row are
+  // merged into one. If the game does not end up with the expected order, the rest is dropped and the panel is redrawn from the game's data (nothing is left half done).
+  //#core-begin
+  function createMoveQueue(env) {
+    // env: order() -> array of row keys in the game's order; fresh() -> true when the game's panel matches its data; refreshGame(); replay(move) -> bool (hands one drag to the game);
+    //      insertAt() -> where the NEW TASKS bar is; now(); later(fn, ms) -> handle; stop(handle); onChange(pendingCount); onFail(reason, move)
+    const POLL = [0, 16, 24, 32, 48, 64, 96, 128, 192, 250];   // ms between two looks at the game, then every 250
+    const READY_MS = 2500, SETTLE_MS = 3000, NOOP_MS = 150;
+    let q = [], cur = null, timer = null, gone = false; const stats = [];
+    const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+    const pending = () => q.length + (cur ? 1 : 0);
+    const change = () => { try { env.onChange(pending()); } catch (e) { /* the view is gone */ } };
+    const sleep = (fn, i) => { timer = env.later(() => { timer = null; if (!gone) fn(); }, POLL[Math.min(i, POLL.length - 1)]); };
+    function push(m) {
+      m = Object.assign({}, m, { tq: env.now() });
+      const last = q[q.length - 1];
+      if (m.kind === 'row' && last && last.kind === 'row' && last.to === m.from) { last.to = m.to; if (last.from === last.to) q.pop(); }   // the same card moved again: one move
+      else if (m.kind === 'ins' && last && last.kind === 'ins') last.to = m.to;                                                           // the bar moved again: the last place counts
+      else q.push(m);
+      change(); pump(); return true;
+    }
+    function pump() {
+      if (cur || !q.length || gone) { if (!cur && !q.length) change(); return; }
+      cur = q.shift(); change();
+      const m = cur, t0 = env.now(); let i = 0;
+      const ready = () => {
+        if (cur !== m) return;
+        try { env.refreshGame(); } catch (e) { /* stale panel */ }
+        let ok = false; try { ok = env.fresh(); } catch (e) { ok = false; }
+        if (ok) return run(m);
+        if (env.now() - t0 > READY_MS) return fail('stale', m);
+        sleep(ready, i++);
+      };
+      ready();
+    }
+    function run(m) {
+      const before = env.order(); let expect = null;
+      if (m.kind === 'row') { expect = before.slice(); const x = expect.splice(m.from, 1)[0]; expect.splice(m.to, 0, x); }
+      m.tr = env.now(); m.expect = expect;
+      let ok = false; try { ok = env.replay(m); } catch (e) { ok = false; }
+      if (!ok) return fail('replay', m);
+      const t0 = env.now(); let i = 0;
+      const look = () => {
+        if (cur !== m) return;
+        try { env.refreshGame(); } catch (e) { /* stale panel */ }
+        const now = m.kind === 'row' ? env.order() : env.insertAt();
+        const hit = m.kind === 'row' ? same(now, expect) : now === m.to;
+        const quiet = m.kind === 'row' && same(expect, before);   // two identical rows swapped: nothing can change in the data, give the game a moment
+        if (hit && (!quiet || env.now() - t0 >= NOOP_MS)) {
+          m.td = env.now(); stats.push({ kind: m.kind, waitMs: m.tr - m.tq, settleMs: m.td - m.tr }); if (stats.length > 30) stats.shift();
+          cur = null; change(); return pump();
+        }
+        if (env.now() - t0 > SETTLE_MS) return fail(m.kind === 'row' && same(now, before) ? 'rejected' : 'changed', m);
+        sleep(look, i++);
+      };
+      look();
+    }
+    function fail(reason, m) { const dropped = q.length; q = []; cur = null; if (timer) { env.stop(timer); timer = null; } change(); try { env.onFail(reason, m, dropped); } catch (e) { /* the view is gone */ } }
+    return {
+      move: (from, to) => (from === to || from < 0 || to < 0 ? false : push({ kind: 'row', from, to })),
+      insert: (to) => push({ kind: 'ins', to }),
+      pending, active: () => pending() > 0,
+      clear() { gone = true; q = []; cur = null; if (timer) env.stop(timer); timer = null; },
+      stats: () => stats.slice(),
+    };
+  }
+  //#core-end
+  const moveQ = createMoveQueue({
+    order: () => { try { const p = bridge().project(); return (p.slots || []).map((s) => (s.options || []).map((o) => o.node).sort().join(',')); } catch (e) { return []; } },
+    fresh: () => rowsFresh(),
+    refreshGame: () => { const b = bridge(); if (b && b.refreshQueuePanel) b.refreshQueuePanel(); },
+    replay: (m) => (m.kind === 'row' ? replayRow(m.from, m.to) : replayInsert(m.to)),
+    insertAt: () => { try { const i = bridge().queueInsert(); return i ? i.at : null; } catch (e) { return null; } },
+    now: () => Date.now(), later: (fn, ms) => setTimeout(fn, ms), stop: (h) => clearTimeout(h),
+    onChange: (n) => { syncing(n); if (!n) refreshAll('now'); },
+    onFail: (reason, m, dropped) => {
+      flash(reason === 'stale' ? 'The game’s queue panel did not catch up, so the move was not made. Open the game’s Tasks panel once and try again.'
+        : (reason === 'replay' ? 'The game’s queue panel could not be measured, so the move was not made.' : 'The game did not take that move' + (dropped ? ' (' + dropped + ' more were dropped)' : '') + '. The queue is shown as the game has it.'));
+      insOv = null; refreshAll('now');
+    },
+  });
+  // a small "Syncing" mark while moves are still on their way to the game; the cards are already where you put them
+  function syncing(n) { try { document.querySelectorAll('.cc-qroot').forEach((r) => { if (n) r.dataset.sync = String(n); else delete r.dataset.sync; }); } catch (e) { /* no roots */ } }
 
   // ---------------------------------------------------------------- what the game's own queue shows on each option: the tier badge (T0.., or the level of a kill task) and the
   // category icons on its tile (diary step, teleport). Looked up by row and option first (two rows can hold the same mob), else by node and activity.
@@ -179,16 +268,6 @@
       if (slotKey(idx) !== before || n > 30) { clearInterval(watchT); refreshAll(true); document.querySelectorAll('.cc-q-row.is-rolling').forEach((r) => r.classList.remove('is-rolling')); }
     }, 80);   // every 80 ms for up to 2.4 s: the new row appears the moment the game has it
   }
-  let renderHold = 0, settleT = 0;
-  // After a move the game needs a moment to reorder its own data. Poll its queue panel (as a reroll does) and redraw the moment the order changed, instead of waiting for the next slow refresh.
-  const orderSig = () => { try { const m = model(); return m ? m.slots.map((x) => x.rkey).join(',') : ''; } catch (e) { return ''; } };
-  function settleAfterReorder(before) {
-    clearInterval(settleT); let n = 0;
-    settleT = setInterval(() => {
-      n++; try { const b = bridge(); if (b && b.refreshQueuePanel) b.refreshQueuePanel(); } catch (e) { /* stale panel */ }
-      if (orderSig() !== before || n > 24) { clearInterval(settleT); renderHold = 0; refreshAll(true); }
-    }, 60);   // every 60 ms for up to 1.4 s
-  }
   function selectOption(slotIdx, k, op) {
     if (!rowsFresh()) { flash('The game’s queue panel is out of date, so nothing was changed. Open the game’s Tasks panel once and try again.'); return false; }
     const rows = Array.from(document.querySelectorAll('#unified-queue-panel .uq-rows .uq-row:not(.uq-current)')), row = rows[slotIdx]; if (!row) return false;
@@ -201,12 +280,12 @@
     refreshAll(true);
     return true;
   }
-  function reorderSlot(from, to) {
-    if (!rowsFresh()) { flash('The game’s queue panel is out of date, so nothing was moved. Open the game’s Tasks panel once and try again.'); return false; }
+  // One drag of a card, handed to the game's own rows as pointer events (the game works out where it lands and sends the change itself). Called by the move queue
+  // when the game's panel is in step with its data; it never checks or waits by itself.
+  function replayRow(from, to) {
     const rs = Array.from(document.querySelectorAll('#unified-queue-panel .uq-rows .uq-row:not(.uq-current)'));
     if (!rs[from] || !rs[to] || from === to) return false;
-    const before = orderSig();
-    const ok = laidOut(rs[from], () => {
+    return laidOut(rs[from], () => {
       const rf = rs[from].getBoundingClientRect(), rt = rs[to].getBoundingClientRect();
       if (!rf.height || !rt.height) return false;
       const x = rf.left + rf.width / 2, y0 = rf.top + rf.height / 2, y1 = to < from ? rt.top + 2 : rt.bottom - 2;
@@ -214,11 +293,13 @@
       fire('pointerdown', rs[from], y0); fire('pointermove', rs[from], y0 + (y1 > y0 ? 30 : -30)); fire('pointermove', rs[to], y1); fire('pointerup', rs[to], y1);
       return true;
     });
-    if (!ok) return false;
-    renderHold = Date.now() + 1600;
-    settleAfterReorder(before);
+  }
+  // Your drag of a card: the move goes into the serial move queue (see createMoveQueue) and the caller shows the card in its new place at once. Returns false for a no-op.
+  function reorderSlot(from, to) {
+    const n = document.querySelectorAll('#unified-queue-panel .uq-rows .uq-row:not(.uq-current)').length;
+    if (from === to || from < 0 || to < 0 || from >= n || to >= n) return false;
     fwd();
-    return true;
+    return moveQ.move(from, to);
   }
   // The game's own divider of a queued task (it keeps one per kind in its Tasks panel, shown or not): the click on ours is passed on to it, so what happens is the game's own
   const gameDivider = (kind) => document.querySelector(kind === 'skilling' ? '.skilling-queued-divider' : '.combat-queued-divider:not(.skilling-queued-divider)');
@@ -284,19 +365,28 @@
   const gameFire = (x) => (type, tgt, y) => tgt.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'mouse', pointerId: 1, isPrimary: true, view: window }));
   // The game keeps where new tasks land in queueInsertAt and changes it only through its own NEW TASKS bar (a drag, then a message to the server). Your drag of our bar is replayed on that bar:
   // the game works out the target row from its row positions and sends the change itself, so the rules (lowest row, unlock) stay the game's.
-  function moveInsert(to) {
-    if (!rowsFresh()) { flash('The game\u2019s queue panel is out of date, so the NEW TASKS bar was not moved. Open the game\u2019s Tasks panel once and try again.'); return false; }
+  function replayInsert(to) {
     const pn = document.getElementById('unified-queue-panel'), bar = pn && pn.querySelector('.uq-insert'), rs = Array.from(document.querySelectorAll('#unified-queue-panel .uq-rows .uq-row:not(.uq-current)'));
-    if (!bar || !rs.length) { flash('The game has no NEW TASKS bar right now, so it was not moved.'); return false; }
-    const ok = laidOut(rs[0], () => {
+    if (!bar || !rs.length) return false;
+    return laidOut(rs[0], () => {
       const last = rs[rs.length - 1].getBoundingClientRect(), tgt = to < rs.length ? rs[to].getBoundingClientRect() : last;
       if (!tgt.height) return false;
       const y = to < rs.length ? tgt.top + 2 : last.bottom - 2, fire = gameFire(tgt.left + tgt.width / 2);
       fire('pointerdown', bar, y); fire('pointermove', window, y); fire('pointerup', window, y);   // the game takes the row under the pointer; lifting sends the change
       return true;
     });
-    if (!ok) flash('The game\u2019s queue panel could not be measured, so the NEW TASKS bar was not moved.');
-    return ok;
+  }
+  function moveInsert(to) { fwd(); return moveQ.insert(to); }
+  // The game's own tools icon on a queued task (Lucky Stamp, Bounty Seal, Master's Writ): ONE click of yours on our icon (daily-tools.js checks it is a real click) is ONE click on
+  // that icon of the game's row, exactly like a click on an option tile or the Reroll button. The game then opens its own window and asks you to confirm (or to choose a tool or
+  // the Writ activity): ScapeLite never confirms, never chooses, never clicks a second time and never does this from a timer, an alert or a hover.
+  function useDailyTool(slotIdx) {
+    if (moveQ.active()) { flash('The queue is still syncing with the game. Try again in a moment.'); return false; }
+    if (!rowsFresh()) { flash('The game’s queue panel is out of date, so nothing was opened. Open the game’s Tasks panel once and try again.'); return false; }
+    const g = Array.from(document.querySelectorAll('#unified-queue-panel .uq-rows .uq-row:not(.uq-current)'))[slotIdx], btn = g && g.querySelector('.uq-stamp');
+    if (!btn) { flash('The game offers no daily tool on this task right now.'); return false; }
+    btn.click(); // fwd-ok: the player's own click on our tools icon, handed to the game's own tools icon of the same row (the game asks for its own confirmation)
+    fwd(); return true;
   }
 
   // ---------------------------------------------------------------- styles (the shared look is in ui-kit: tokens, .cc-pill, .cc-tile, .cc-spin, .cc-skel ...)
@@ -332,11 +422,14 @@
 .cc-qroot[data-mode=hover] .cc-q-sum b{color:var(--cc-text);font-weight:600}
 .cc-qroot[data-mode=hover] .cc-q-row{cursor:default}
 .cc-qroot[data-mode=hover]::after{content:"";position:absolute;left:0;right:0;bottom:-14px;height:14px}
+.cc-qroot[data-mode=hover][data-fixh] .cc-q-panel{height:var(--cc-q-h);max-height:none}
+.cc-qroot[data-mode=hover] .cc-q-list{overflow:hidden}
+.cc-q-more{padding:calc(4*var(--u)) calc(10*var(--u));text-align:center;font-size:var(--q-fs-s);color:var(--cc-text-faint)}
 /* task cards */
 /* ONE outline language (the game's queue reads at a glance because its outlines are heavy): every card has a 2px frame, every tile a 3px lane outline (green skilling, red combat).
    Frame colour says what the card is: grey = normal, lane colour = the current task, gold = lucky, blue = quest step, purple = XP-boost drop. The Route Advisor's pick is the only DASHED outline. */
 .cc-q-row{--rs:2;--k:var(--cc-good);--kr:var(--cc-q-skill-rgb);--fr:var(--cc-text-faint);--ec:transparent;--glow:0 0 0 0 transparent;
-  position:relative;display:grid;grid-template-columns:var(--q-num) var(--q-tile) minmax(0,1fr) auto calc(10*var(--u));column-gap:calc(8*var(--u));align-content:center;align-items:center;
+  position:relative;display:grid;grid-template-columns:var(--q-num) var(--q-tile) minmax(0,1fr) auto;column-gap:calc(8*var(--u));align-content:center;align-items:center;
   height:var(--q-rowh);padding:0 calc(8*var(--u)) 0 calc(3*var(--u));background-color:var(--cc-bg-3);border:2px solid var(--fr);border-radius:var(--cc-r-sm);
   box-shadow:var(--glow);cursor:grab;user-select:none;transition:background-color .12s,border-color .12s,box-shadow .18s,opacity .12s}
 .cc-q-row[data-k=kill]{--k:var(--cc-q-kill);--kr:var(--cc-q-kill-rgb)}
@@ -349,6 +442,8 @@
 .cc-q-row[data-e],.cc-q-row.is-now{--q-dim:color-mix(in srgb,var(--cc-text-dim) 30%,var(--cc-text))}   /* the dim lines must still reach 4.5:1 on a tinted card */
 .cc-q-row:active{background-color:var(--cc-bg-hover);cursor:grabbing}
 .cc-q-row.is-dragging{opacity:.32}
+.cc-qroot[data-sync]::after{content:"Syncing6";position:absolute;right:calc(10*var(--u));top:calc(4*var(--u));padding:calc(1*var(--u)) calc(8*var(--u));border-radius:99px;font-size:var(--q-fs-x);font-weight:600;color:var(--cc-accent-ink,#10101a);background:var(--cc-accent);opacity:.92;pointer-events:none;z-index:3;animation:cc-q-pulse 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.cc-qroot[data-sync]::after{animation:none}}
 .cc-q-row[data-sw]{border-color:var(--cc-accent);box-shadow:inset calc(4*var(--u)) 0 0 var(--cc-accent),var(--glow)}
 .cc-q-switch{position:absolute;right:calc(10*var(--u));top:calc(-9*var(--u));z-index:2;display:flex;align-items:center;gap:calc(4*var(--u));max-width:calc(100% - 60*var(--u));height:calc(15*var(--u));padding:0 calc(8*var(--u));border-radius:99px;background:var(--cc-accent);color:var(--cc-accent-ink);font-size:var(--q-fs-x);font-weight:700;line-height:1;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:auto}
 .cc-q-switch b{font-size:1.15em}.cc-q-switch span{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -399,11 +494,6 @@
 .cc-q-xph{display:none;color:var(--q-dim)}
 .cc-q-xph::before{content:"\B7";margin:0 calc(4*var(--u))}
 .cc-qroot[data-wide] .cc-q-xph{display:inline}
-.cc-q-dots{grid-column:5;grid-row:1 / span var(--rs);display:flex;flex-direction:column;align-items:center;gap:calc(3*var(--u))}
-.cc-q-dots i{width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background:var(--cc-border-strong);transition:background .12s}
-.cc-q-dots i.on{background:var(--cc-accent)}
-.cc-q-row:hover .cc-q-dots i,.cc-q-row.is-open .cc-q-dots i{background:var(--cc-text-faint)}
-.cc-q-row:hover .cc-q-dots i.on,.cc-q-row.is-open .cc-q-dots i.on{background:var(--cc-accent)}
 /* the current task */
 .cc-q-row.is-now{--rs:3;--q-tile:calc(58*var(--u));--fr:var(--k);height:var(--q-nowh);cursor:default;background-image:linear-gradient(90deg,color-mix(in srgb,var(--k) 10%,transparent),transparent 60%);
   box-shadow:0 2px 10px rgba(0,0,0,.35),var(--glow)}
@@ -595,14 +685,13 @@
 .cc-qroot[data-bp=compact] .cc-q-meta{grid-column:3;grid-row:2;align-self:start;flex-direction:row;align-items:baseline;gap:calc(5*var(--u));justify-content:flex-start}
 .cc-qroot[data-bp=compact] .cc-q-time{font-size:var(--q-fs-s)}
 .cc-qroot[data-bp=compact] .cc-q-xp::before{content:"\B7";margin-right:calc(5*var(--u))}
-.cc-qroot[data-bp=compact] .cc-q-dots{grid-column:4}
 .cc-qroot[data-bp=compact] .cc-q-row.is-now .cc-q-meta{grid-row:2}
 .cc-qroot[data-bp=compact] .cc-pill small,.cc-qroot[data-bp=compact] .cc-q-nx{display:none}
 /* micro (90..179 px): an icon column */
 .cc-qroot[data-bp=micro]{--q-pad:calc(6*var(--u));--q-rowh:calc(50*var(--u));--q-nowh:calc(58*var(--u));--q-tile:calc(42*var(--u));--q-hop:calc(15*var(--u));--q-num:0px;--q-fs-t:calc(12*var(--u));--q-fs-s:calc(11*var(--u));--q-fs-x:calc(10*var(--u))}
 .cc-qroot[data-bp=micro] .cc-q-row{display:flex;justify-content:center;align-items:center;padding:0}
 .cc-qroot[data-bp=micro] .cc-q-row.is-now{--q-tile:calc(48*var(--u))}
-.cc-qroot[data-bp=micro] .cc-q-num,.cc-qroot[data-bp=micro] .cc-q-tt,.cc-qroot[data-bp=micro] .cc-q-sub,.cc-qroot[data-bp=micro] .cc-q-meta,.cc-qroot[data-bp=micro] .cc-q-dots,.cc-qroot[data-bp=micro] .cc-q-bar,
+.cc-qroot[data-bp=micro] .cc-q-num,.cc-qroot[data-bp=micro] .cc-q-tt,.cc-qroot[data-bp=micro] .cc-q-sub,.cc-qroot[data-bp=micro] .cc-q-meta,.cc-qroot[data-bp=micro] .cc-q-bar,
 .cc-qroot[data-bp=micro] .cc-q-sum,.cc-qroot[data-bp=micro] .cc-q-foot{display:none}
 .cc-qroot[data-bp=micro] .cc-q-tile[data-n]::before{content:attr(data-n);position:absolute;top:calc(-6*var(--u));left:calc(-6*var(--u));min-width:calc(15*var(--u));padding:0 calc(3*var(--u));height:calc(15*var(--u));border-radius:99px;display:grid;place-items:center;
   background:var(--cc-bg);border:1px solid var(--cc-border-strong);font-size:calc(9.5*var(--u));font-weight:700;color:var(--cc-text-dim);z-index:1}
@@ -685,7 +774,6 @@
       const sw = el('span', 'cc-q-switch'); sw.appendChild(el('b', '', '⇄')); sw.appendChild(el('span', '', 'Switch to ' + a.name));
       sw.title = 'The Route Advisor recommends another task for this slot: ' + a.name + ' (' + a.skillName + ', ' + fmtTime(a.timeSec) + ', ' + num(a.xp) + ' XP). Point at the card to see the options.'; r.appendChild(sw);
     }
-    if (s.opts.length > 1) { const dots = el('span', 'cc-q-dots'); s.opts.forEach((_, k) => dots.appendChild(el('i', k === s.sel ? 'on' : ''))); r.appendChild(dots); }
     r._s = s; return r;
   }
   function nowEl(h) {
@@ -824,6 +912,7 @@
     host.style.left = Math.round(Math.max(6, Math.min(r.left, window.innerWidth - bw - 6))) + 'px';
     const below = r.bottom + 4 + bh <= window.innerHeight - (ed.bottom || 0) - 6;
     host.style.top = Math.round(below ? r.bottom + 4 : Math.max((ed.top || 0) + 4, r.top - bh - 4)) + 'px';
+    onScreen(host);
   }
   function pickLoadout(l) {
     const menu = document.querySelector('#ce-player-panel .loadout-dropdown-menu');
@@ -912,6 +1001,8 @@
       }
     }
     patch(root, m);
+    try { const D = window.__ccDailyTools; if (D && D.paintChips) D.paintChips(root); } catch (e) { /* daily tools not loaded */ }   // the tools icons are painted on our rows (daily-tools.js)
+    if (root.dataset.mode === 'hover') limitHoverRows(root);
   }
   // ---------------------------------------------------------------- roll controls: how new tasks roll (Skilling / Slay) and which slayer master, plus your reroll credits and Auto Loadout.
   // The state is read from the game's data; a click on one of these passes YOUR click to the game's own control (the game panel keeps them in the page even when it is hidden).
@@ -1018,7 +1109,7 @@
     const list = root.querySelector('.cc-q-list').getBoundingClientRect();
     const lo = side === 'column' ? bounds.top : Math.max(list.top, bounds.top), hi = (side === 'column' ? bounds.bottom : Math.min(list.bottom, bounds.bottom)) - th2;
     y = Math.max(lo, Math.min(y, Math.max(lo, hi)));
-    host.style.left = Math.round(x) + 'px'; host.style.top = Math.round(y) + 'px';
+    host.style.left = Math.round(x) + 'px'; host.style.top = Math.round(y) + 'px'; onScreen(host);
     // The tray slides out from UNDER its panel, so it must sit just below the panel, and the panel above every other ScapeLite panel (a pinned card at the same level used to cover the tray).
     // While the tray is open the pinned queue panel is lifted to the top of the panel band (1891) and the tray goes just under it (1890); closeTray puts the panel's level back.
     const kept = root.closest('.cc-panel');
@@ -1121,6 +1212,7 @@
     if (left + tr.width > window.innerWidth - 6) left = x - tr.width - 14;
     if (top + tr.height > window.innerHeight - (bd.bottom || 0) - 6) top = y - tr.height - 16;
     tip3.style.left = Math.round(Math.max(6, left)) + 'px'; tip3.style.top = Math.round(Math.max((bd.top || 0) + 4, top)) + 'px';
+    onScreen(tip3);
   }
   // The game's own task tooltip of an option: found by its row and option index (several rows can hold the same task with different amounts), else by node and activity.
   function gameOption(slotIdx, k, node, act) {
@@ -1276,7 +1368,7 @@
         on = true; drag = true; closeTray(true); hideTip3(); root._drag = true; root.classList.add('is-drag'); row.classList.add('is-dragging');
         const rr = row.getBoundingClientRect(); off = y0 - rr.top;
         ghost = row.cloneNode(true); ghost.classList.remove('is-dragging', 'is-open'); ghost.classList.add('cc-q-ghost'); ghost.removeAttribute('data-s'); ghost.style.width = rr.width + 'px'; ghost.style.left = rr.left + 'px'; ghost.style.setProperty('--s', root.style.getPropertyValue('--s') || '1');
-        const gh = el('div', 'cc-qroot'); gh.dataset.bp = root.dataset.bp; gh.style.setProperty('--s', root.style.getPropertyValue('--s') || '1'); gh.style.position = 'fixed'; gh.style.zIndex = '2147482620'; gh.style.pointerEvents = 'none'; gh.appendChild(ghost); ghost = gh; document.body.appendChild(gh);
+        const gh = el('div', 'cc-qroot'); gh.dataset.bp = root.dataset.bp; gh.style.setProperty('--s', root.style.getPropertyValue('--s') || '1'); gh.style.position = 'fixed'; gh.style.zIndex = '2147482620'; gh.style.pointerEvents = 'none'; gh.setAttribute('data-cc-nofloatclamp', '1'); gh.appendChild(ghost); ghost = gh; document.body.appendChild(gh);
         gl = Math.round(rr.left); gw = row.offsetWidth; ghost.style.left = '0px'; ghost.style.top = '0px'; ghost.style.width = gw + 'px'; ghost.style.willChange = 'transform'; ghost.style.transformOrigin = '0 0';
         ghost.firstChild.style.left = '0px'; ghost.firstChild.style.top = '0px'; ghost.firstChild.style.width = gw + 'px';   // fixed inside the transformed wrapper: sits at its origin
         measure(); ins = el('i', 'cc-q-ins'); list.appendChild(ins); raf = requestAnimationFrame(frame);
@@ -1334,8 +1426,8 @@
       bar.classList.remove('is-dragging'); root.classList.remove('is-drag'); root._drag = false;
       setTimeout(() => { drag = null; }, 30);
       if (!on) return;
-      if (!cancel && idx !== from && moveInsert(idx)) insOv = { at: idx, t: Date.now() };
-      root._sig = null; refreshAll(true);   // redraw from the game's data: the bar is where it really is (or back where it was)
+      const queued = !cancel && idx !== from && moveInsert(idx); if (queued) insOv = { at: idx, t: Date.now() };
+      root._sig = null; if (!queued) refreshAll(moveQ.active() ? false : 'now');   // nothing moved: redraw from the game's data. A move on its way keeps the bar where you dropped it until the game has it
     };
     document.addEventListener('pointermove', move, true); document.addEventListener('pointerup', up, true); document.addEventListener('keydown', key, true);
   }
@@ -1447,14 +1539,14 @@
     const top0 = bd.top || 0, bot0 = window.innerHeight - (bd.bottom || 0), above = rr.top - top0 - 10, below = bot0 - rr.bottom - 10, up = above >= Math.min(below, 360) || above >= below;
     c1.style.maxHeight = Math.max(160, up ? above : below) + 'px'; c1.classList.add('is-on');
     const w = c1.offsetWidth, h = c1.offsetHeight; let x = Math.min(Math.max(6, rr.left), window.innerWidth - w - 6), y = up ? rr.top - h - 8 : rr.bottom + 8;
-    c1.style.left = Math.round(x) + 'px'; c1.style.top = Math.round(Math.max(top0 + 4, y)) + 'px';
+    c1.style.left = Math.round(x) + 'px'; c1.style.top = Math.round(Math.max(top0 + 4, y)) + 'px'; onScreen(c1);
   }
   function placeOdds2(row) {
     const { c1, c2 } = od, a = c1.getBoundingClientRect(), r = row.getBoundingClientRect(), bd = E(), top0 = bd.top || 0, bot0 = window.innerHeight - (bd.bottom || 0);
     c2.style.maxHeight = Math.max(160, bot0 - top0 - 12) + 'px';
     const w = c2.offsetWidth, h = c2.offsetHeight; let x = a.right + 8; if (x + w > window.innerWidth - 6) x = a.left - w - 8; if (x < 6) x = Math.min(6, a.left);
     const y = Math.max(top0 + 4, Math.min(r.top - 4, bot0 - h - 4));
-    c2.style.left = Math.round(x) + 'px'; c2.style.top = Math.round(y) + 'px';
+    c2.style.left = Math.round(x) + 'px'; c2.style.top = Math.round(y) + 'px'; onScreen(c2);
   }
   function openOdds(trig) {
     if (drag || trig.hidden) return; oddsInit(); clearTimeout(od.t);
@@ -1494,11 +1586,11 @@
     return P;
   }
   function refreshAll(force) {
-    if (P && P.isShown() && !P.collapsed() && !drag && (force || Date.now() >= renderHold)) {
+    if (P && P.isShown() && !P.collapsed() && !drag && (force === 'now' || !moveQ.active())) {
       const ed = E(); P.el.style.maxHeight = Math.max(320, window.innerHeight - (ed.top || 0) - (ed.bottom || 0) - 36) + 'px';
       render(keptRoot); P.setChip(keptRoot._chip || ''); const sb = P.titleEl.querySelector('.cc-q-sum'); if (sb && keptRoot._sum) fillSum(sb, keptRoot._sum);
     }
-    if (hoverRoot && hoverRoot.isConnected && !drag && (force || Date.now() >= renderHold)) render(hoverRoot);
+    if (hoverRoot && hoverRoot.isConnected && !drag && (force === 'now' || !moveQ.active())) render(hoverRoot);
   }
   function toggle() {
     ensurePanel();
@@ -1506,9 +1598,36 @@
     P.setOpen(true); P.setCollapsed(false); render(keptRoot); refreshAll(true); return true;   // opening it from the button shows the whole queue, not a collapsed chip
   }
   // the hover card (mounted by the info bar into its card)
-  function mountHover(host) {
-    hoverRoot = makeRoot('hover'); setWidth(hoverRoot, 450); host.appendChild(hoverRoot);
-    const ed = E(); hoverRoot.style.setProperty('--cc-q-maxh', Math.max(320, window.innerHeight - (ed.top || 0) - (ed.bottom || 0) - 90) + 'px');
+  // geom (optional): { w, h, s } = the size model of the kept panel (the same width, the height when the user sized it, the CSS scale the hover card gets); nothing = 450 wide
+  let hoverScale = 1;
+  // fitH: the most height (layout px) the card may take. undefined = what the screen allows at this scale, 0 = no limit (the natural height of the whole queue is measured with it).
+  // A queue that is taller shows the rows that fit and a "N more" line, never a scroll bar (limitHoverRows).
+  function setHoverSize(w, h, s, fitH) {
+    if (!hoverRoot) return; hoverScale = s > 0 ? s : 1;
+    setWidth(hoverRoot, w || 450);
+    const ed = E(); hoverRoot.style.setProperty('--cc-q-maxh', fitH === 0 ? 'none' : fitH > 0 ? Math.floor(fitH) + 'px' : Math.max(320, (window.innerHeight - (ed.top || 0) - (ed.bottom || 0) - 90) / hoverScale) + 'px');
+    if (h) { hoverRoot.style.setProperty('--cc-q-h', Math.round(h) + 'px'); hoverRoot.dataset.fixh = '1'; } else { hoverRoot.style.removeProperty('--cc-q-h'); delete hoverRoot.dataset.fixh; }
+    limitHoverRows(hoverRoot);
+  }
+  // The hover card never scrolls: the rows that do not fit the room of the list are hidden and a "N more" line takes their place. Run after every draw of the hover card.
+  function limitHoverRows(root) {
+    if (!root || root.dataset.mode !== 'hover') return;
+    const list = root.querySelector('.cc-q-list'); if (!list) return;
+    list.querySelectorAll('.cc-q-more').forEach((e) => e.remove());
+    list.querySelectorAll('[data-cut]').forEach((e) => { e.hidden = false; delete e.dataset.cut; });
+    const avail = list.clientHeight - (parseFloat(getComputedStyle(list).paddingBottom) || 0);
+    if (!(avail > 40) || list.scrollHeight <= list.clientHeight + 1) return;   // everything fits (or the card is not laid out yet)
+    const kids = Array.from(list.children), more = el('div', 'cc-q-more', ''); list.appendChild(more);
+    more.textContent = '99 more'; const mh = more.offsetHeight + 2;
+    let cut = kids.length;
+    for (let i = 0; i < kids.length; i++) { if (kids[i].offsetTop + kids[i].offsetHeight > avail - mh) { cut = i; break; } }
+    while (cut > 1 && kids[cut - 1].classList.contains('cc-q-insert')) cut--;   // never end on the NEW TASKS bar
+    let n = 0; for (let i = cut; i < kids.length; i++) { kids[i].hidden = true; kids[i].dataset.cut = '1'; if (kids[i].classList.contains('cc-q-row')) n++; }
+    if (n > 0) more.textContent = n + ' more'; else more.remove();
+  }
+  function mountHover(host, geom) {
+    hoverRoot = makeRoot('hover'); host.appendChild(hoverRoot);
+    setHoverSize(geom && geom.w, geom && geom.h, geom && geom.s);
     render(hoverRoot); if (typeof qSync === 'function') qSync(); return hoverRoot;
   }
   function unmountHover() { closeTray(true); hideTip3(); if (hoverRoot) hoverRoot.remove(); hoverRoot = null; if (typeof qSync === 'function') qSync(); }
@@ -1529,6 +1648,7 @@
   watchSpeed();
 
   function teardown() {
+    try { moveQ.clear(); syncing(0); } catch (e) { /* gone */ }
     unraise(); try { unregPM && unregPM(); } catch (e) { /* gone */ }
     closeLd(); try { if (qOff) qOff(); if (qVis) qVis.disconnect(); } catch (e) { /* gone */ } qOff = null; if (offSpeed) offSpeed(); clearTimeout(openT); clearTimeout(closeT); clearTimeout(popT); closeTray(true); hideTip3(); mapPreview(null);
     try { if (ro) ro.disconnect(); if (P) P.destroy(); } catch (e) { /* gone */ }
@@ -1537,8 +1657,8 @@
     return 'cc queue torn down';
   }
   window[NS] = { version: 1, teardown, toggle, isOpen: () => !!(P && P.isShown()), isCollapsed: () => !!(P && P.collapsed()), panelEl: () => (P && P.isShown() ? P.el : null),
-    highlight, mountHover, unmountHover, hoverEl: () => (hoverRoot && hoverRoot.isConnected ? hoverRoot : null), trayHover: () => !!(tray && tray._host && tray._host.matches(':hover')),
-    selectOption, reorderSlot, moveInsert, refresh: refreshAll, model };
+    highlight, mountHover, setHoverSize, refitHover: () => limitHoverRows(hoverRoot), unmountHover, hoverEl: () => (hoverRoot && hoverRoot.isConnected ? hoverRoot : null), trayHover: () => !!(tray && tray._host && tray._host.matches(':hover')),
+    selectOption, reorderSlot, moveInsert, useDailyTool, moveStats: () => moveQ.stats(), movePending: () => moveQ.pending(), refresh: refreshAll, model };
   try { if (UI.store.get('panel:cc-queue', {}).open) { ensurePanel(); P.show(true); render(keptRoot); } } catch (e) { /* kit not there */ }
   qSync();
   return 'cc queue loaded';

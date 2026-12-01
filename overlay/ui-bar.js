@@ -84,10 +84,12 @@
   const queueApi = () => window.__ccQueue || null;
   function toggleQueue() { const q = queueApi(); if (!q) return false; q.toggle(); return true; }
   const highlight = (key, nth, node) => { const q = queueApi(); if (q) q.highlight(key, nth, node); };
-  function tasksAnchor() {
-    const q = queueApi(), pe = q && q.panelEl();
-    if (pe) return { rect: pe.getBoundingClientRect(), above: true, kind: 'panel' };
-    if (tipEl && tipFor && tipFor.def && tipFor.def.label === 'Tasks') return { rect: tipEl.getBoundingClientRect(), above: true, kind: 'tip' };
+  // o.only = 'btn': the bar button's place whatever else is open. o.noTip: never the hover tip (the Route Advisor badge stays on the button while you hover it).
+  // A kept panel that is hidden or has no real size is not an anchor.
+  function tasksAnchor(o) {
+    const only = o && o.only, q = queueApi(), pe = only !== 'btn' && q && q.panelEl();
+    if (pe && pe.getClientRects().length) { const pr = pe.getBoundingClientRect(); if (pr.width >= 100 && pr.height >= 40) return { rect: pr, above: true, kind: 'panel' }; }
+    if (!(o && (o.noTip || only === 'btn')) && tipEl && tipFor && tipFor.def && tipFor.def.label === 'Tasks') return { rect: tipEl.getBoundingClientRect(), above: true, kind: 'tip' };
     const bt = buttonEl('tasks'); if (!bt) return null;
     // the badge sits on the bar itself (on its top edge, or under its bottom edge on a top bar), above the button
     const br = bt.el.getBoundingClientRect(), bar = bt.el.closest('.cc-bar'), er = bar ? bar.getBoundingClientRect() : br;
@@ -313,7 +315,7 @@
   function buildBtn(x, bar) {
     const c = document.createElement('span'); c.appendChild(document.createElement('img')); c.appendChild(document.createElement('b'));
     c.addEventListener('click', (ev) => { ev.stopPropagation(); if (!dragMoved && c._q && c._q.click) c._q.click(); });
-    c.addEventListener('mouseenter', (ev) => { lastMouse.x = ev.clientX; const q = c._q; if (!q || !q.label || (q.noTip && q.noTip())) return; ev.stopPropagation(); keepTip(); if (tipEl && tipFor && tipFor.el === c) return; showTip({ el: c, def: { label: q.label }, key: CARD_TABS.includes(q.key) ? q.key : '', rich: null, richFn: q.richFn || null, tip: q.tip }, bar); });
+    c.addEventListener('mouseenter', (ev) => { lastMouse.x = ev.clientX; const q = c._q; if (!q || !q.label || (q.noTip && q.noTip())) return; ev.stopPropagation(); keepTip(); if (tipEl && tipFor && tipFor.el === c) return; showTip({ el: c, def: { label: q.label }, key: CARD_TABS.includes(q.key) ? q.key : '', ck: q.key, rich: null, richFn: q.richFn || null, tip: q.tip }, bar); });
     c.addEventListener('mouseleave', softHide);
     c.setAttribute('role', 'button'); c.tabIndex = 0; c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); if (c._q && c._q.click) c._q.click(); } });
     c.addEventListener('mousedown', (ev) => { if (!c._reorder || ev.button !== 0) return; ev.stopPropagation(); hideTip(); startBtnDrag(ev, c, x); });
@@ -401,6 +403,10 @@
     clock: { label: 'Clock', icon: '🕒', opts: [{ k: 'h12', label: '12-hour clock', def: false }, { k: 'sec', label: 'Show seconds', def: false }],
       render: (c, o) => { const d = new Date(); return { t: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: o.sec ? '2-digit' : undefined, hour12: !!o.h12 }) }; } },
     advisor: { label: 'Next action', icon: '🧠', opts: [], render: () => { const A = window.__ccAdvisor, x = A && A.hero && A.hero(); if (!x) return null; return { t: x.text.length > 60 ? x.text.slice(0, 58) + '…' : x.text, tip: x.text + ' · ' + x.gain + ' (Advisor panel, sure ' + x.sure + ')', tone: x.sure === 'A' ? 'good' : undefined }; } },
+    // Lucky Stamp, Bounty Seal and Master's Writ (daily queue tools): which are ready, the reset time, and a card with the best queued task for each. Display only (overlay/daily-tools.js).
+    dailytools: { label: 'Daily tools', icon: '🎫', opts: [{ k: 'reset', label: 'Show the time to the daily reset', def: true }, { k: 'target', label: 'Show the best target in the bar', def: false }],
+      onSeen: () => { try { window.__ccDailyTools && window.__ccDailyTools.markSeen(); } catch (e) { /* not loaded */ } },
+      render: (c, o) => { const T = window.__ccDailyTools; return T && T.bar ? T.bar(o) : null; } },
     inv: { label: 'Inventory space', icon: '🎒', opts: [], render: (c) => { const a = c.alert; if (!a || !a.invTotal) return null; const free = a.invTotal - a.invUsed; return { t: free + ' free', short: String(free), tip: a.invUsed + ' of ' + a.invTotal + ' slots used', tone: free <= 1 ? 'bad' : free <= 3 ? 'warn' : undefined }; } },
     event: { label: 'Game event', icon: '\uD83C\uDF89', opts: [{ k: 'name', label: 'Show the event name', def: false }, { k: 'days', label: 'Show the days left', def: true }],
       render: (c, o) => {
@@ -515,7 +521,7 @@
 .cc-bar .zl,.cc-bar .zr,.cc-bar .zc{display:flex;align-items:stretch;gap:2px;min-width:max-content}   /* a zone never gets narrower than its modules: the fit below makes them add up to the bar, so nothing runs under its neighbour */
 .cc-bar .zl{flex:1 1 0;justify-content:flex-start}.cc-bar .zr{flex:1 1 0;justify-content:flex-end}.cc-bar .zc{flex:0 1 auto;justify-content:center}
 .cc-bar .zc:empty{min-width:0}
-.cc-bar .m{position:relative;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:6px;cursor:default;white-space:nowrap}
+.cc-bar .m{position:relative;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:6px;cursor:default;white-space:nowrap;font-variant-numeric:tabular-nums}   /* every digit is as wide as every other: a ticking clock, XP or gold figure never changes the module's width by a pixel between two fits */
 .cc-bar .m:hover{background:var(--cc-bg-3,#1c1c28)}
 .cc-bar .m.clk{cursor:pointer}
 .cc-bar .m .i{font-size:1.1em;line-height:1}
@@ -609,13 +615,22 @@ body.cc-hp-hide-orig :is(#ui-container,#hud-layer)>.hp-bar{display:none !importa
 .cc-card-pin .ccx .tg.big .tcell{width:var(--cs);height:var(--cs);aspect-ratio:auto}
 .cc-card-pin .ccx .tg .tcell b{font-size:inherit}
 .cc-card-pin .bd.ccx .th{display:none}
-#cc-bar-tip::before{content:'';position:absolute;left:0;right:0;top:-12px;height:12px}
 .ccx .tr.hv{cursor:default}#cc-bar-tip .tr.hv:hover{background:var(--cc-bg-hover,#262636)}
-@keyframes ccTipUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes ccTipDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
-#cc-bar-tip[data-from=up]{animation:ccTipUp .16s ease-out}
-#cc-bar-tip[data-from=down]{animation:ccTipDown .16s ease-out}
+/* The card is placed in its final spot before it is shown and only fades in: it never slides, so there is no visible move after it appears. */
+@keyframes ccTipFade{from{opacity:0}to{opacity:1}}
+#cc-bar-tip{animation:ccTipFade .12s ease-out}
 @media (prefers-reduced-motion:reduce){#cc-bar-tip{animation:none !important}}
+/* The gap between the bar and the card stays (it gives the card air); this invisible strip fills it so the pointer can cross it. */
+#cc-bar-bridge{position:fixed;z-index:2147482599;background:transparent;pointer-events:auto}
+/* A card with the size model (hover card of a module that also has a pinned panel): header, then a body that scrolls, and a corner grip to resize it. */
+#cc-bar-tip.hasbd{display:flex;flex-direction:column;overflow:hidden}
+#cc-bar-tip.hasbd>.hbd{flex:1 1 auto;min-height:0;overflow:hidden;scrollbar-width:none}
+#cc-bar-tip .tfit.cols2{column-count:2;column-gap:14px}
+#cc-bar-tip .tfit.cols2>*{break-inside:avoid}
+#cc-bar-tip.hasbd>.hbd::-webkit-scrollbar{display:none}
+.cc-tip-rz{position:absolute;right:3px;width:14px;height:14px;box-sizing:border-box;cursor:nwse-resize;z-index:6;opacity:0;transition:opacity .15s;touch-action:none;border-right:2px solid rgba(255,255,255,.45);border-bottom:2px solid rgba(255,255,255,.45);border-radius:0 0 5px 0;bottom:3px}
+.cc-tip-rz[data-up="1"]{bottom:auto;top:3px;cursor:nesw-resize;border-bottom:0;border-top:2px solid rgba(255,255,255,.45);border-radius:0 5px 0 0}
+#cc-bar-tip:hover>.cc-tip-rz,.cc-tip-rz.drag{opacity:1}
 #cc-bar-tip{position:fixed;z-index:2147482600;min-width:230px;max-width:520px;padding:8px 10px;background:var(--cc-bg,#10101a);border:1px solid var(--cc-border-strong,#4a4a62);border-radius:var(--cc-r-sm,8px);box-shadow:var(--cc-shadow,0 14px 40px rgba(0,0,0,.7));font:var(--cc-fs-sm,12.5px)/1.35 var(--cc-font,system-ui,sans-serif);color:var(--cc-text,#dcdce8);pointer-events:auto}
 .ccx .th{color:var(--cc-text);font-weight:700;padding:0 2px 6px;border-bottom:1px solid var(--cc-border,#2e2e42);margin-bottom:4px}
 .ccx .ts{display:flex;align-items:baseline;gap:8px;margin:8px 2px 3px;color:var(--cc-text-faint,#707086);font-size:11px;letter-spacing:.07em;text-transform:uppercase}
@@ -670,7 +685,7 @@ body.cc-hp-hide-orig :is(#ui-container,#hud-layer)>.hp-bar{display:none !importa
 .ccx .tst b{color:var(--cc-text,#fff);font-weight:600}
 .ccx .tst span{text-align:right;font-weight:600}
 .ccx .tst .p{color:var(--cc-good,#5fe06d)}#cc-bar-tip .tst .n{color:var(--cc-bad,#ff8a5c)}#cc-bar-tip .tst .z{color:var(--cc-text-faint,#707086)}
-#cc-bar-tip.qbare{padding:0 !important;background:transparent !important;border:0 !important;box-shadow:none !important;min-width:0 !important;max-width:none !important;width:450px;overflow:visible !important;max-height:none !important;animation-name:ccTipDown}
+#cc-bar-tip.qbare{padding:0 !important;background:transparent !important;border:0 !important;box-shadow:none !important;min-width:0 !important;max-width:none !important;width:450px;overflow:visible !important;max-height:none !important}
 #cc-bar-tip.qbare .th{display:none}
 #cc-bar-tip.hascorner{padding-top:34px}
 #cc-bar-tip .tcn{right:8px;top:7px}
@@ -734,18 +749,25 @@ body.cc-hp-hide-orig :is(#ui-container,#hud-layer)>.hp-bar{display:none !importa
 
   // ---------------------------------------------------------------- the hover card (replaces the browser's plain tooltip)
   let tipEl = null, tipFor = null, tipBar = null;
-  const lastMouse = { x: -1 };
-  const onMouseX = (e) => { lastMouse.x = e.clientX; };
+  const lastMouse = { x: -1, y: -1 };
+  const onMouseX = (e) => { lastMouse.x = e.clientX; lastMouse.y = e.clientY; };
   document.addEventListener('mousemove', onMouseX, true);
   const atCursor = () => { try { return window.__ccUI ? window.__ccUI.tipAtCursor() : true; } catch (e) { return true; } };
-  let tip2 = null, hideT = 0;
+  let tip2 = null, hideT = 0, hideSince = 0, tipResizing = false, tipBridge = null, tipRo = null;
   function hideDetail() { if (tip2) { tip2.remove(); tip2 = null; } }
   let tipOff = null;   // the hover card's subscription to its source (shared layer), only while the card is on screen
-  function hideTip() { clearTimeout(hideT); hideDetail(); if (tipOff) { try { tipOff(); } catch (e) { /* gone */ } tipOff = null; } if (tipEl) { try { if (tipEl.classList.contains('qbare') && queueApi()) queueApi().unmountHover(); } catch (e) { /* ignore */ } try { if (tipEl.querySelector('#cc-route-alert') && window.__ccRouteAdvisor) window.__ccRouteAdvisor.park(); } catch (e) { /* ignore */ } tipEl.remove(); tipEl = null; } tipFor = null; }
-  const keepTip = () => { clearTimeout(hideT); };
+  let seenT = 0;   // a module card that stays open for a few seconds counts as seen (the module's onSeen: the Daily tools alert stops nagging)
+  function hideTip() { clearTimeout(seenT); clearTimeout(hideT); hideSince = 0; hideDetail(); if (tipBridge) { tipBridge.remove(); tipBridge = null; } if (tipRo) { try { tipRo.disconnect(); } catch (e) { /* gone */ } tipRo = null; } if (tipOff) { try { tipOff(); } catch (e) { /* gone */ } tipOff = null; } if (tipEl) { try { if (tipEl.classList.contains('qbare') && queueApi()) queueApi().unmountHover(); } catch (e) { /* ignore */ } try { if (tipEl.querySelector('#cc-route-alert') && window.__ccRouteAdvisor) window.__ccRouteAdvisor.park(); } catch (e) { /* ignore */ } tipEl.remove(); tipEl = null; } tipFor = null; }
+  const keepTip = () => { clearTimeout(hideT); hideSince = 0; };
+  // The pointer is on its way from the module to its card (or back), across the gap: inside the convex hull of the two (the "safe triangle" of menus). The card stays open for it,
+  // for at most 1.5 s after the pointer left, so a pointer that rests beside the card still closes it.
+  function pointerSafe() {
+    if (tipResizing) return true; if (!tipEl || !tipFor || !tipFor.el || lastMouse.y < 0) return false;
+    try { const UI = window.__ccUI; return !!(UI && UI.hullHas && UI.graceKeeps(UI.hullHas(tipFor.el.getBoundingClientRect(), tipEl.getBoundingClientRect(), { x: lastMouse.x, y: lastMouse.y }, 2), Date.now() - hideSince, false)); } catch (e) { return false; }
+  }
   const alertHover = () => { const a = document.getElementById('cc-route-alert'); return !!(a && a.matches(':hover')) || !!(queueApi() && queueApi().trayHover && queueApi().trayHover()); };
-  const softHide = () => { clearTimeout(hideT); hideT = setTimeout(() => { if (alertHover()) { softHide(); return; } hideTip(); }, 320); };   // leaving the module or the card closes it after a short grace
-  const softHideDetail = () => { clearTimeout(hideT); hideT = setTimeout(() => { hideDetail(); if (alertHover()) { softHideDetail(); return; } if (tipEl && !tipEl.matches(':hover') && !(tipFor && tipFor.el && tipFor.el.matches(':hover'))) hideTip(); }, 320); };   // the queue's option tray and the Route badge belong to the card: stay open while the pointer is on them
+  const softHide = () => { clearTimeout(hideT); if (!hideSince) hideSince = Date.now(); hideT = setTimeout(() => { if (alertHover() || pointerSafe()) { softHide(); return; } hideTip(); }, 320); };   // leaving the module or the card closes it after a short grace
+  const softHideDetail = () => { clearTimeout(hideT); if (!hideSince) hideSince = Date.now(); hideT = setTimeout(() => { hideDetail(); if (alertHover() || pointerSafe()) { softHideDetail(); return; } if (tipEl && !tipEl.matches(':hover') && !(tipFor && tipFor.el && tipFor.el.matches(':hover'))) hideTip(); }, 320); };   // the queue's option tray and the Route badge belong to the card: stay open while the pointer is on them
   // a second card next to the queue card: the options of the slot (or the details of the current task) you point at
   function showDetail(d, rowEl, cur) {
     hideDetail(); const host = rowEl.closest('#cc-bar-tip,.cc-card-pin'); if (!d || !host) return;
@@ -929,11 +951,103 @@ body.cc-hp-hide-orig :is(#ui-container,#hud-layer)>.hp-bar{display:none !importa
       host.appendChild(cb); host.classList.add('hascorner');
     }
   }
+  // ---- fit to content (the default of a hover card): no scroll bar. Order: as tall as the content up to the room between the bar and the screen edge; then the card scale goes down
+  // (UI.FIT_MIN_S, 0.6); then a list is flowed into two columns; then a grid shrinks its slots / the task queue shows the rows that fit and a "N more" line; a list that still does
+  // not fit scrolls inside (the last resort, no visible bar). A size you dragged wins: the card keeps it and its content is scaled down inside it. Returns the scale the card has.
+  function fitHoverCard(o) {
+    const el = o.el, hbd = o.hbd, model = o.model, UI = window.__ccUI, s0 = model.s, room = Math.max(120, o.room), vw = window.innerWidth;
+    const setScale = (s) => { if (Math.abs(s - 1) > 0.001) el.style.scale = String(s); else el.style.removeProperty('scale'); };
+    if (o.qbare) {
+      const q = queueApi(); if (!q || !q.setHoverSize) return s0;
+      if (model.h) { q.refitHover(); return s0; }   // a saved size: the rows that do not fit become "N more"
+      q.setHoverSize(model.w, null, s0, 0);   // the natural height of the whole queue
+      const H = el.offsetHeight, plan = UI.fitCardScale(H, room, s0, UI.FIT_MIN_S);
+      setScale(plan.s); q.setHoverSize(model.w, null, plan.s, plan.fits ? 0 : Math.floor(room / plan.s));
+      return plan.s;
+    }
+    if (!hbd) return s0;
+    if (model.h) {   // your size: the content shrinks inside the box
+      if (o.gridCard) fitGrid(hbd); else fitList(hbd, 0.4);
+      hbd.style.overflowY = 'hidden'; return s0;
+    }
+    const natural = () => { el.style.height = ''; el.style.minHeight = ''; el.style.maxHeight = ''; if (!o.gridCard) fitList(hbd); return el.offsetHeight; };
+    let H = natural(), plan = UI.fitCardScale(H, room, s0, UI.FIT_MIN_S);
+    if (plan.fits) { setScale(plan.s); return plan.s; }
+    if (o.gridCard) {   // the slots shrink to fill the room (fitGrid); the card keeps its scale
+      el.style.height = Math.floor(room / s0) + 'px'; hbd.dataset.gh = '1'; fitGrid(hbd); hbd.style.overflowY = hbd.style.overflowY || 'hidden'; return s0;
+    }
+    let s = plan.s; setScale(s);
+    const list = hbd.querySelector(':scope > .tfit');
+    if (list) {   // two columns
+      const w2 = UI.cardWideWidth(model.w, s, vw, 8);
+      if (w2 > model.w + 40) {
+        el.style.width = el.style.minWidth = el.style.maxWidth = w2 + 'px'; list.classList.add('cols2');
+        H = natural(); plan = UI.fitCardScale(H, room, s0, UI.FIT_MIN_S); s = plan.s; setScale(s);
+      }
+    }
+    if (!plan.fits) { el.style.height = Math.floor(room / s) + 'px'; hbd.style.overflowY = 'auto'; }   // the last resort: inner scroll (no visible bar)
+    return s;
+  }
+  // ---- one size, one scale for the hover card and the pinned panel of a module (docs/ARCHITECTURE-CARDS.md "One size, one scale")
+  // The pinned panel keeps the size the user dragged it to (ui-scale's 'cc-size-<panel id>') and the CSS scale of ScapeLite panels; the hover card of the same module takes the
+  // same width, the same height (when it was sized) and the same scale, and a drag on its corner changes that same size. Modules without a pinned panel are untouched.
+  const DEF_CARD_W = { skills: 420, tasks: 450 };
+  function cardModel(key) {
+    if (key !== 'tasks' && !CARD_TABS.includes(key)) return null;
+    const UI = window.__ccUI, info = window.__ccUIInfo; if (!UI || !UI.cardGeometry) return null;
+    const id = key === 'tasks' ? 'cc-queue' : 'cc-card-' + key;
+    let s = 1, saved = null; try { s = info && info.scaleOf ? info.scaleOf(id) : 1; saved = info && info.sizeOf ? info.sizeOf(id) : null; } catch (e) { s = 1; saved = null; }
+    const E = window.__ccEdge || { top: 0, bottom: 0 }, vh = window.__ccVH ? window.__ccVH() : window.innerHeight;
+    return Object.assign({ id, key }, UI.cardGeometry({ saved, defW: DEF_CARD_W[key] || 400, scale: s > 0 ? s : 1, vw: window.innerWidth, vh, roomH: vh - (E.top || 0) - (E.bottom || 0) - 24, minW: 260, minH: 120, m: 8 }));
+  }
+  // The strip between the bar and a card that hangs off it (the gap stays, it gives the card air): the pointer can cross it without leaving the card or its module.
+  function placeBridge(mod, bar, bottomBar) {
+    if (tipBridge) { tipBridge.remove(); tipBridge = null; }
+    if (!tipEl || !bar) return;
+    const tc = tipEl.getBoundingClientRect(), br = bar.getBoundingClientRect(), top = bottomBar ? tc.bottom : br.bottom, h = bottomBar ? br.top - tc.bottom : tc.top - br.bottom;
+    if (!(h > 1)) return;
+    const l = Math.min(tc.left, mod.left), rt = Math.max(tc.right, mod.right);
+    const b = document.createElement('div'); b.id = 'cc-bar-bridge'; b.style.cssText = 'left:' + l + 'px;top:' + top + 'px;width:' + (rt - l) + 'px;height:' + h + 'px';
+    b.addEventListener('mouseenter', keepTip); b.addEventListener('mouseleave', softHide); document.body.appendChild(b); tipBridge = b;
+  }
+  function tipGrip(model, up) {
+    const g = document.createElement('div'); g.className = 'cc-tip-rz'; if (up) g.dataset.up = '1'; g.title = 'Drag to resize · double-click to reset';
+    g.addEventListener('mousedown', (e) => startTipResize(e, model, up, g));
+    g.addEventListener('dblclick', (e) => { e.stopPropagation(); try { window.__ccUIInfo.clearSize(model.id); } catch (er) { /* no ui-scale */ } if (tipEl && tipFor) { const x = tipFor, b = tipBar; showTip(x, b, true); } });
+    return g;
+  }
+  function startTipResize(e, model, up, grip) {
+    if (e.button !== 0 || !tipEl) return;
+    e.preventDefault(); e.stopPropagation();
+    const el = tipEl, UI = window.__ccUI, q = el.classList.contains('qbare');
+    const start = { w: el.offsetWidth, h: q ? Math.round((queueApi() && queueApi().hoverEl && queueApi().hoverEl() && queueApi().hoverEl().offsetHeight) || el.offsetHeight) : el.offsetHeight }, x0 = e.clientX, y0 = e.clientY;
+    const E = window.__ccEdge || { top: 0, bottom: 0 }, vh = window.__ccVH ? window.__ccVH() : window.innerHeight;
+    let cur = { w: start.w, h: start.h };
+    tipResizing = true; clearTimeout(hideT); hideSince = 0; grip.classList.add('drag');
+    const mv = (ev) => {
+      cur = UI.resizeBox(start, { dx: ev.clientX - x0, dy: ev.clientY - y0 }, { scale: model.s, up, vw: window.innerWidth, roomH: vh - (E.top || 0) - (E.bottom || 0) - 24, m: 8 });
+      el.style.width = el.style.minWidth = el.style.maxWidth = cur.w + 'px';
+      if (q) { try { queueApi().setHoverSize(cur.w, cur.h, model.s); } catch (er) { /* queue not there */ } } else { el.style.height = cur.h + 'px'; el.style.minHeight = ''; }
+      el.style.maxHeight = '';
+      try { UI.clampToViewport(el, 8); } catch (er) { /* kit gone */ }
+      if (up && el.style.bottom === 'auto') { const rr = el.getBoundingClientRect(); el.style.setProperty('top', 'auto'); el.style.bottom = Math.round((window.innerHeight - rr.bottom) * 100) / 100 + 'px'; }
+    };
+    const end = () => {
+      document.removeEventListener('mousemove', mv, true); document.removeEventListener('mouseup', end, true); grip.classList.remove('drag'); tipResizing = false;
+      try { window.__ccUIInfo.setSize(model.id, cur.w, cur.h); } catch (er) { /* not saved */ }
+      if (tipEl && !tipEl.matches(':hover') && !(tipFor && tipFor.el && tipFor.el.matches(':hover'))) softHide();
+    };
+    document.addEventListener('mousemove', mv, true); document.addEventListener('mouseup', end, true);
+  }
   function showTip(x, bar, quiet) {
+    // a refresh of the card that is already open (its numbers changed): the card keeps its left edge, it is not centred on the pointer again (that moved it when its width changed)
+    const keepLeft = quiet && tipEl && tipFor === x && !tipResizing ? parseFloat(tipEl.style.left) : NaN;
     hideTip();
     const rich = x.richFn ? x.richFn() : x.rich, text = x.tip;
     if (!rich && !text) return;
     tipEl = document.createElement('div'); tipEl.id = 'cc-bar-tip'; tipFor = x; tipBar = bar;
+    const bottomBar = !!(bar && bar.dataset.pos === 'bottom');
+    tipEl.style.visibility = 'hidden';   // built, measured and placed while hidden: the first painted frame is the final one (no jump after it appears)
     tipEl.addEventListener('mouseenter', keepTip); tipEl.addEventListener('mouseleave', softHideDetail);
     const hd = document.createElement('div'); hd.className = 'th'; hd.textContent = (rich && rich.title) || x.def.label;
     if (rich && rich.note) { const nn = document.createElement('span'); nn.textContent = rich.note; hd.appendChild(nn); }
@@ -943,9 +1057,31 @@ body.cc-hp-hide-orig :is(#ui-container,#hud-layer)>.hp-bar{display:none !importa
     if (rich && rich.queue) tipEl.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.closest('.cc-q-head, .cc-q-foot') && toggleQueue()) { /* kept as a panel */ } });
     if (rich && rich.topWidget) { const hostW = document.createElement('div'); hostW.className = 'tw'; tipEl.appendChild(hostW); try { window.__ccRouteAdvisor.toCard(hostW); } catch (e) { /* no widget */ } }
     if (rich && rich.panel) { const mn = rich.min || [360, 310]; tipEl.style.boxSizing = 'border-box'; tipEl.style.minWidth = mn[0] + 'px'; tipEl.style.minHeight = mn[1] + 'px'; }
-    fillCard(tipEl, rich, text);
-    if (rich && rich.queue && queueApi()) { tipEl.classList.add('qbare'); queueApi().mountHover(tipEl); }
+    // one size and one scale per module: the hover card of a module that has a pinned panel is the same box as that panel (width, height when the user sized it, scale)
+    const cardKey = x.ck || x.key, model = rich ? cardModel(cardKey) : null;
+    let hbd = null;
+    if (model) {
+      tipEl.dataset.cardId = model.id; tipEl.style.boxSizing = 'border-box'; tipEl.style.minWidth = tipEl.style.maxWidth = tipEl.style.width = model.w + 'px';
+      if (!rich.queue) {
+        tipEl.classList.add('hasbd'); hbd = document.createElement('div'); hbd.className = 'hbd'; tipEl.appendChild(hbd);
+        if (model.h) tipEl.style.height = model.h + 'px';
+      }
+      if (Math.abs(model.s - 1) > 0.001) { tipEl.style.scale = String(model.s); tipEl.style.transformOrigin = bottomBar ? 'left bottom' : 'left top'; }
+    }
+    const gridCard = !!(hbd && (cardKey === 'inventory' || cardKey === 'skills') && rich.auto);
+    fillCard(hbd ? (gridCard ? hbd : hbd.appendChild(Object.assign(document.createElement('div'), { className: 'tfit' }))) : tipEl, rich, text);
+    if (rich && rich.queue && queueApi()) { tipEl.classList.add('qbare'); queueApi().mountHover(tipEl, model ? { w: model.w, h: model.h, s: model.s } : null); }
     document.body.appendChild(tipEl);
+    if (hbd) {   // the same fit the pinned panel does: the slot grid fills the box, a list that is too tall shrinks (down to 60%) before it scrolls
+      const fitHover = () => { if (!hbd.isConnected) return; if (gridCard) { if (model.h || hbd.dataset.gh) fitGrid(hbd); } else fitList(hbd, model.h ? 0.4 : 0.6); };   // (a grid is only fitted into a box with a fixed height: on an auto height it would shrink on every pass)
+      fitHover(); try { tipRo = new ResizeObserver(fitHover); tipRo.observe(hbd); } catch (e) { /* no observer */ }
+    }
+    // fit to content: the card shows ALL of its content, without a scroll bar (fitHoverCard: height up to the room, then a smaller scale, then two columns, rows that do not fit become "N more")
+    if (model) {
+      const rM = x.el.getBoundingClientRect(), EM = window.__ccEdge || { top: 0, bottom: 0 };
+      model.s = fitHoverCard({ el: tipEl, hbd, gridCard, model, qbare: !!rich.queue, room: bottomBar ? rM.top - 8 - (EM.top || 0) - 8 : window.innerHeight - (EM.bottom || 0) - rM.bottom - 16 });
+    }
+    if (x.def && x.def.onSeen) { clearTimeout(seenT); seenT = setTimeout(() => { if (tipEl && tipFor === x) x.def.onSeen(); }, 3000); }
     try { tipEl.dataset.sig = tipSig(x); } catch (e) { /* no signature: it is redrawn when the pointer returns */ }
     if (quiet) tipEl.style.animation = 'none';
     const r = x.el.getBoundingClientRect(), vw = window.innerWidth;
@@ -953,21 +1089,29 @@ body.cc-hp-hide-orig :is(#ui-container,#hud-layer)>.hp-bar{display:none !importa
     const tr = tipEl.getBoundingClientRect();
     // spawned on the pointer (centred on it) unless Settings > Panels > Tooltips at the cursor is off, then it hangs under the module's left edge
     const cx = atCursor() && lastMouse.x >= r.left - 2 && lastMouse.x <= r.right + 2 ? lastMouse.x : null;
-    tipEl.style.left = Math.max(6, cx != null ? Math.min(vw - tr.width - 6, cx - tr.width / 2) : r.left + tr.width + 6 <= vw ? r.left : Math.min(vw - tr.width - 6, r.right - tr.width)) + 'px';
+    tipEl.style.left = isFinite(keepLeft) ? Math.max(6, Math.min(vw - tr.width - 6, keepLeft)) + 'px' : Math.max(6, cx != null ? Math.min(vw - tr.width - 6, cx - tr.width / 2) : r.left + tr.width + 6 <= vw ? r.left : Math.min(vw - tr.width - 6, r.right - tr.width)) + 'px';
     if (!rich) tipEl.dataset.plain = '1';
-    tipEl.dataset.from = bar && bar.dataset.pos === 'bottom' ? 'up' : 'down';
+    tipEl.dataset.from = bottomBar ? 'up' : 'down';
     // a card on a bottom bar is anchored by its bottom edge (it grows upwards when something slides open), on a top bar by its top edge; it scrolls if it is taller than the room
     const E = window.__ccEdge || { top: 0, bottom: 0 };
-    if (bar && bar.dataset.pos === 'bottom') {
-      tipEl.style.top = 'auto'; tipEl.style.bottom = Math.max(6, window.innerHeight - r.top + 8) + 'px'; tipEl.style.maxHeight = Math.max(160, r.top - 8 - (E.top || 0) - 6) + 'px';
+    const sc = model ? model.s : 1;   // max-height is in layout pixels, the room is in screen pixels
+    if (bottomBar) {
+      tipEl.style.top = 'auto'; tipEl.style.bottom = Math.max(6, window.innerHeight - r.top + 8) + 'px'; tipEl.style.maxHeight = Math.max(160, r.top - 8 - (E.top || 0) - 6) / sc + 'px';
     } else {
-      tipEl.style.top = (r.bottom + 8) + 'px'; tipEl.style.maxHeight = Math.max(160, window.innerHeight - (E.bottom || 0) - r.bottom - 14) + 'px';
+      tipEl.style.top = (r.bottom + 8) + 'px'; tipEl.style.maxHeight = Math.max(160, window.innerHeight - (E.bottom || 0) - r.bottom - 14) / sc + 'px';
     }
-    tipEl.style.overflowY = 'auto';
+    if (!hbd) tipEl.style.overflowY = 'auto';
+    // the final clamp uses the same margin as the kit's watcher (8), so the watcher has nothing left to move after the card is shown
+    try { window.__ccUI.clampToViewport(tipEl, 8); } catch (e) { /* kit not there */ }
+    if (bottomBar && tipEl.style.bottom === 'auto') { const rr = tipEl.getBoundingClientRect(); tipEl.style.setProperty('top', 'auto'); tipEl.style.bottom = Math.round((window.innerHeight - rr.bottom) * 100) / 100 + 'px'; }   // a card above its bar stays anchored by its bottom edge
+    if (model) tipEl.appendChild(tipGrip(model, bottomBar));
+    placeBridge(r, bar, bottomBar);
+    tipEl.style.visibility = '';
     const S = sync();
     if (S && x.key && x.richFn) tipOff = S.watch(x.key, (info) => {
       if (tipFor !== x || !tipEl) return true;
       try { if (tipEl.dataset.sig === tipSig(x)) return true; } catch (e) { return true; }
+      if (tipResizing) return false;   // not while a corner drag is in progress: the redraw would build a new card from the size that is not saved yet
       if (!S.mayRedraw(tipEl, info)) return false;
       const st = tipEl.scrollTop, left = tipEl.style.left; showTip(x, tipBar, true);
       if (tipEl) { tipEl.style.left = left; tipEl.scrollTop = st; }
@@ -998,11 +1142,12 @@ body.cc-hp-hide-orig :is(#ui-container,#hud-layer)>.hp-bar{display:none !importa
     g.style.setProperty('font-size', Math.max(10, Math.round(bs * 0.24)) + 'px');
   }
   // Cards made of rows (diary, quests, friends, barter ...) cannot change their grid, so when they do not fit the panel they shrink as a whole (down to 60%) before they would scroll.
-  function fitList(bd) {
+  function fitList(bd, minZoom) {
     const w = bd.querySelector(':scope > .tfit'); if (!w) return;
+    const lo = minZoom > 0 ? minZoom : 0.6;   // a hover card of a size you gave it shrinks its content further (down to 40%) so that nothing needs a scroll bar
     w.style.zoom = ''; if (!(bd.clientHeight > 40) || bd.scrollHeight <= bd.clientHeight + 1) return;
-    let f = Math.max(0.6, bd.clientHeight / bd.scrollHeight); w.style.zoom = f.toFixed(3);
-    for (let i = 0; i < 2 && f > 0.6 && bd.scrollHeight > bd.clientHeight + 1; i++) { f = Math.max(0.6, f * bd.clientHeight / bd.scrollHeight * 0.99); w.style.zoom = f.toFixed(3); }
+    let f = Math.max(lo, bd.clientHeight / bd.scrollHeight); w.style.zoom = f.toFixed(3);
+    for (let i = 0; i < 3 && f > lo && bd.scrollHeight > bd.clientHeight + 1; i++) { f = Math.max(lo, f * bd.clientHeight / bd.scrollHeight * 0.99); w.style.zoom = f.toFixed(3); }
   }
   function keepCardHeight(tab, cp) {
     const el = cp.api.el;
@@ -1143,7 +1288,7 @@ body.cc-hp-hide-orig :is(#ui-container,#hud-layer)>.hp-bar{display:none !importa
         x.baseTip = r.tip || ''; x.hasRich = !!(r.rich || r.richFn); x.tip = x.baseTip;   // (applyFs adds the whole text when the module is shortened)
         applyFs(x);   // the text itself (in the shortest form the fit chose), the width limits, the hover text and the hidden state
         x.rich = r.rich || null; x.richFn = r.richFn || null; x.el.removeAttribute('title');
-        if (tipFor === x && tipEl && !x.key && (x.richFn || x.rich || x.tip) && !tip2 && !tipEl.matches(':hover')) { if (tipEl.dataset.sig !== tipSig(x)) showTip(x, b.el, true); }
+        if (tipFor === x && tipEl && !tipResizing && !x.key && (x.richFn || x.rich || x.tip) && !tip2 && !tipEl.matches(':hover')) { if (tipEl.dataset.sig !== tipSig(x)) showTip(x, b.el, true); }
         x.el.classList.toggle('hpbar', !!r.bar); if (!r.items && r.noicon) x.icon.style.display = 'none';   // (item modules keep their own icon state)
         x.el.classList.toggle('good', r.tone === 'good'); x.el.classList.toggle('warn', r.tone === 'warn'); x.el.classList.toggle('bad', r.tone === 'bad');
         if (r.frac != null) { x.f.style.display = ''; x.fi.style.width = Math.max(0, Math.min(100, r.frac * 100)) + '%'; } else x.f.style.display = 'none';
@@ -1163,7 +1308,7 @@ body.cc-hp-hide-orig :is(#ui-container,#hud-layer)>.hp-bar{display:none !importa
   const FIT_PHASES = ['space', 'drop', 'abbr', 'tight', 'ell', 'hide'];
   const FIT_NOELL = new Set(['alerts', 'clock', 'hp', 'gold', 'xp', 'blood', 'inv']);                 // short and numeric: they are hidden last, never cut
   const FIT_NEVER = new Set(['alerts', 'hp', 'panelbtns', 'pbtn']);                                    // never moved into the "…" menu
-  const FIT_HIDE_ORDER = ['clock', 'blood', 'online', 'world', 'offline', 'event', 'inv', 'gold', 'where', 'xp', 'advisor', 'windows', 'potions', 'task', 'chat'];   // first hidden first
+  const FIT_HIDE_ORDER = ['clock', 'blood', 'online', 'world', 'offline', 'event', 'dailytools', 'inv', 'gold', 'where', 'xp', 'advisor', 'windows', 'potions', 'task', 'chat'];   // first hidden first
   const FIT_MIN_W = 64, FIT_BMAX = [260, 120, 80, 56], FIT_ITEMS_MAX = 4;   // smallest width of a cut text module; label widths of a panel-button group per cut level 0..3, level 4 = labels gone
   const SEP = ' \u00B7 ';
   const abbrNums = (t) => t.replace(/\b\d{1,3}(?:,\d{3})+\b|\b\d{4,}\b/g, (m) => {

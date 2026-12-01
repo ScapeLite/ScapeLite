@@ -56,6 +56,7 @@ const P = require('./paths');
 const { getSender, chunkBlocks, deliverChunks } = require('./discord-sender');
 const { createCommandHost, createHandlers } = require('./chat-commands-watcher');
 const { writeJsonAtomic, readJsonRecover } = require('./safe-json');
+const settingsMirror = require('./settings-mirror');
 const { createStore: createOptionLogStore } = require('./option-log-store');   // State/option-log.json: the task options the game offered (overlay/option-log.js)
 const { createBoard } = require('./clan-board-sync');
 const RelayEvents = require('./relay-events');                           // raw game chat line -> typed event (the one place wording is parsed)
@@ -81,6 +82,7 @@ const PLUGINS_UI_SCRIPT_PATH = path.join(__dirname, 'plugins-settings-ui.js');
 const WALKING_COUNTDOWN_SCRIPT_PATH = path.join(__dirname, 'walking-countdown.js');
 const HOVER_INFO_SCRIPT_PATH = path.join(__dirname, 'hover-info.js');
 const ROUTE_ADVISOR_SCRIPT_PATH = path.join(__dirname, 'route-advisor.js');
+const DAILY_TOOLS_SCRIPT_PATH = path.join(__dirname, 'daily-tools.js');
 const NOTIFY_ALWAYS_SCRIPT_PATH = path.join(__dirname, 'notify-always.js');
 const XP_TRACKER_SCRIPT_PATH = path.join(__dirname, 'xp-tracker.js');
 const MAP_ROUTES_SCRIPT_PATH = path.join(__dirname, 'map-routes.js');
@@ -136,6 +138,7 @@ const OPTION_LOG_SCRIPT_PATH = path.join(__dirname, 'option-log.js');
 const TASK_TIP_SCRIPT_PATH = path.join(__dirname, 'task-tip.js');
 const LEVER_ADVISOR_SCRIPT_PATH = path.join(__dirname, 'lever-advisor.js');
 const CRAFT_POT_SCRIPT_PATH = path.join(__dirname, 'craft-potential.js');
+const CRAFT_COMPACT_SCRIPT_PATH = path.join(__dirname, 'craft-compact.js');
 const LAYOUTS_SCRIPT_PATH = path.join(__dirname, 'layouts.js');
 const RAID_ALERT_SCRIPT_PATH = path.join(__dirname, 'raid-alert.js');
 const RAIDS_DATA_PATH = path.join(P.dataRaw, 'raids.json');
@@ -351,6 +354,7 @@ const PLUGIN_DEFS = [
   { id: 'status-indicator', core: true, label: 'Status indicator', ns: '__ccStatusIndicator', desc: 'Corner dot showing watcher / Discord health.', build: () => readScript(STATUS_INDICATOR_SCRIPT_PATH) },
   { id: 'clan-board', label: 'Clan status board', ns: '__ccClanBoard', desc: 'Reads your own task, progress and levels for the Clan Status Board (a Discord card per player). Sends nothing itself; off until you switch the board on in Settings > Plugins.', build: () => readScript(CLAN_BOARD_CARD_SCRIPT_PATH) + '\n' + readScript(CLAN_BOARD_SCRIPT_PATH) },
   { id: 'route-advisor', label: 'Route advisor', ns: '__ccRouteAdvisor', desc: 'Best task order, teleport-aware, with warning triangle.', build: () => readScript(ROUTE_ADVISOR_SCRIPT_PATH) },
+  { id: 'daily-tools', label: 'Daily tools (stamps)', ns: '__ccDailyTools', desc: 'Lucky Stamp, Bounty Seal and Master’s Writ: which are ready, the best queued task for each, a chip on the queue row and the Daily tools Info Bar module. Display only: it never applies a tool.', build: () => readScript(DAILY_TOOLS_SCRIPT_PATH) },
   { id: 'notify-always', label: 'Notify while focused', ns: '__ccNotifyAlways', desc: 'Lets the game\u2019s OS notifications fire while focused.', build: () => readScript(NOTIFY_ALWAYS_SCRIPT_PATH) },
   { id: 'map-routes', label: 'Map route lanes + arrows', ns: '__ccMapRoutes', desc: 'World Map: overlapping route legs side by side, chevron arrows for direction.', build: () => readScript(MAP_ROUTES_SCRIPT_PATH) },
   {
@@ -404,6 +408,7 @@ const PLUGIN_DEFS = [
   { id: 'option-log', label: 'Task option log', ns: '__ccOptionLog', desc: 'Writes down which task options the game offered (not only the one you picked) in State/option-log.json, to test the roll odds and the lucky chance. Local only.', build: () => readScript(OPTION_LOG_SCRIPT_PATH) },
   { id: 'task-tip', label: 'Task history tooltips', ns: '__ccTaskTip', desc: 'Rich hover tooltips on the Skills Customization history lists (real task number, time split, XP, drops, materials, potions) and a Slay History filled from the Task Log.', build: () => readScript(TASK_TIP_SCRIPT_PATH) },
   { id: 'lever-advisor', label: 'Lever advisor', ns: '__ccLeverAdvisor', desc: 'Outlines the skill and slay levers worth pulling, by route, within your credits.', build: () => readScript(LEVER_ADVISOR_SCRIPT_PATH) },
+  { id: 'craft-compact', label: 'Compact crafting windows', ns: '__ccCraftCompact', desc: 'The Smith / Craft / Imbue / Brew windows as slim rows that fit any window size, with search, Craftable only, an Upgrades switch and pinned recipes (Brew pins follow the highest tier of a potion type).', build: () => readScript(CRAFT_COMPACT_SCRIPT_PATH) },
   { id: 'craft-potential', label: 'Crafting potential', ns: '__ccCraftPot', desc: 'Shows the level you could reach by crafting with every material in your bank, in the XP bar of the Smith / Craft / Imbue / Brew windows.', build: () => readScript(CRAFT_POT_SCRIPT_PATH) },
   { id: 'bank-tools', label: 'Bank tools', ns: '__ccBankTools', desc: 'Category separators in the bank, category chips on item hover, and sub-category filter menus.', build: () => readScript(BANK_TOOLS_SCRIPT_PATH) },
   { id: 'notif-dock', label: 'Notification dock', ns: '__ccNotifDock', desc: 'Raid/party invites and popups: always on top, centred, movable.', build: () => readScript(NOTIF_DOCK_SCRIPT_PATH) },
@@ -1820,7 +1825,39 @@ async function collectSecrets(evalAwait) {
   }
 }
 
+// The Plugins tab keeps its values in the game page's localStorage. A copy of every value that was set lives in State/plugin-settings.json (overlay/settings-mirror.js):
+// after a game or ScapeLite restart the values the page does not have are put back from it, and every 3 s a changed value is written into it. The copy is only
+// written once the restore of the current page connection is done (an empty page must never be mirrored over a good copy), and keys are never removed from it.
+let mirrorReady = false, mirrorLastSig = '';
+async function restorePluginSettings(evalAwait) {
+  mirrorReady = false;
+  try {
+    const explicit = await evalAwait(`window.${PLUGINS_NS} && window.${PLUGINS_NS}.explicit ? window.${PLUGINS_NS}.explicit() : null`, false);
+    if (!explicit || typeof explicit !== 'object') return;   // the settings script is not there yet: the next connection or re-inject tries again
+    const back = settingsMirror.missing(settingsMirror.load(), explicit), keys = Object.keys(back);
+    if (keys.length) {
+      await evalAwait(`window.${PLUGINS_NS}.restore(${JSON.stringify(back)})`, false);
+      log('Plugins settings: ' + keys.length + ' setting(s) the page had lost were put back from State/plugin-settings.json.');
+    }
+    mirrorLastSig = ''; mirrorReady = true;
+  } catch (e) { /* page gone: tried again on the next connection */ }
+}
+async function mirrorPluginSettings(evalAwait) {
+  if (!mirrorReady) return;
+  let explicit = null;
+  try { explicit = await evalAwait(`window.${PLUGINS_NS} && window.${PLUGINS_NS}.explicit ? window.${PLUGINS_NS}.explicit() : null`, false); } catch (e) { return; }
+  if (!explicit || typeof explicit !== 'object') return;
+  const sig = JSON.stringify(explicit);
+  if (sig === mirrorLastSig) return;
+  try {
+    const m = settingsMirror.merge(settingsMirror.load(), explicit);
+    if (m.changed) settingsMirror.save(m.next);
+    mirrorLastSig = sig;
+  } catch (e) { log('ERROR: could not save State/plugin-settings.json --', e.message); }
+}
+
 async function seedPluginSettings(evalAwait) {
+  await restorePluginSettings(evalAwait);
   const chatCfg = loadChatRelayConfig();
   const hiscoresCfg = loadClanHiscoresConfig();
   const raidSummaryCfg = loadRaidSummaryConfig();
@@ -1908,7 +1945,9 @@ function connectAndWatch(target) {
       try {
         const plugin = await evalAwait(`window.${PLUGINS_NS} ? window.${PLUGINS_NS}.getAll() : null`, false).catch(() => null);
         if (plugin && plugin.gameBridgeEnabled === false) { STATUS.bridge.ok = false; return; }
-        const have = await evalAwait('!!(window.__ccBridge && window.__ccBridge.ok && window.__ccBridge.ok())', false).catch(() => false);
+        // The bridge lives in the page and survives a ScapeLite restart. If game-bridge.js changed since it was installed (new version of ScapeLite), install the new one over it.
+        let bridgeHash = ''; try { bridgeHash = require('crypto').createHash('sha1').update(fs.readFileSync(GAME_BRIDGE_PATH)).digest('hex').slice(0, 16); } catch (e) { bridgeHash = ''; }
+        const have = await evalAwait('!!(window.__ccBridge && window.__ccBridge.ok && window.__ccBridge.ok()) && ' + (bridgeHash ? '(window.__ccBridgeHash === ' + JSON.stringify(bridgeHash) + ')' : 'true'), false).catch(() => false);
         if (have) { STATUS.bridge.ok = true; return; }
         const t0 = Date.now();
         await call('Runtime.enable', {});
@@ -1928,7 +1967,7 @@ function connectAndWatch(target) {
         await call('Runtime.releaseObjectGroup', { objectGroup: 'ccbridge' });
         const ok = !!(r && r.result && r.result.value === true);
         STATUS.bridge = { ok, attachedAt: ok ? Date.now() : STATUS.bridge.attachedAt, ms: Date.now() - t0, error: ok ? null : 'game state objects not found yet' };
-        if (ok) log(`Game bridge: attached (game state found in ${Date.now() - t0} ms)`);
+        if (ok) { if (bridgeHash) await evalAwait('window.__ccBridgeHash = ' + JSON.stringify(bridgeHash), false).catch(() => {}); log(`Game bridge: attached (game state found in ${Date.now() - t0} ms)`); }
       } catch (e) {
         STATUS.bridge.error = String(e && e.message || e);
       } finally { bridgeBusy = false; }
@@ -2270,7 +2309,7 @@ function connectAndWatch(target) {
       }
       seedPluginSettings(evalAwait);
       if (secretsTimer) clearInterval(secretsTimer);
-      secretsTimer = setInterval(() => { global.__wdLoopAt = Date.now(); handleReloadRequest(evalAwait); collectSecrets(evalAwait); serveDiscordSetup(evalAwait); syncDigestTimes(); handleUpdateRequest(evalAwait); handleCommandRequests(evalAwait); syncLogSettings(evalAwait); drainPageLogs(evalAwait); drainOptionLog(evalAwait); }, 3000);
+      secretsTimer = setInterval(() => { global.__wdLoopAt = Date.now(); handleReloadRequest(evalAwait); collectSecrets(evalAwait); serveDiscordSetup(evalAwait); syncDigestTimes(); handleUpdateRequest(evalAwait); handleCommandRequests(evalAwait); syncLogSettings(evalAwait); mirrorPluginSettings(evalAwait); drainPageLogs(evalAwait); drainOptionLog(evalAwait); }, 3000);
       setTimeout(() => recoverTaskLog(evalAwait), 20000);
       if (perfTimer) clearInterval(perfTimer);
       perfTimer = setInterval(async () => {

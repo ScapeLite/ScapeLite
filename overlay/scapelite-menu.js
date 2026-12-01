@@ -62,7 +62,7 @@ body.cc-slmenu-on .floating-tab-btn.cc-menu-btn::after{content:'';position:absol
       menu.appendChild(row);
     });
   }
-  function show() { clearTimeout(hideT); if (!btn) return; fill(); const r = btn.getBoundingClientRect(); menu.style.left = (r.right + 6) + 'px'; menu.style.top = '0px'; menu.classList.add('show'); const h = menu.getBoundingClientRect().height; menu.style.top = Math.max(4, Math.min((window.__ccVH ? window.__ccVH() : window.innerHeight) - h - 4, r.top + r.height / 2 - 14 * (window.__ccScale || 1))) + 'px'; }
+  function show() { clearTimeout(hideT); if (!btn) return; fill(); const r = btn.getBoundingClientRect(); menu.style.left = (r.right + 6) + 'px'; menu.style.top = '0px'; menu.classList.add('show'); const h = menu.getBoundingClientRect().height; menu.style.top = Math.max(4, Math.min((window.__ccVH ? window.__ccVH() : window.innerHeight) - h - 4, r.top + r.height / 2 - 14 * (window.__ccScale || 1))) + 'px'; try { window.__ccUI.clampToViewport(menu, 4); } catch (e) { /* kit not there */ } }
   function hide() { clearTimeout(hideT); hideT = setTimeout(() => menu.classList.remove('show'), 60); }
   // The moment the pointer is anywhere but the button or the menu, the menu goes away (no lingering tooltip).
   life.on(document, 'mousemove', (e) => {

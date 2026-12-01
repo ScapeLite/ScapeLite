@@ -107,6 +107,9 @@ The game's page has well over 100,000 elements, so a global `document.querySelec
 
 Match the game and ScapeLite: dark cards `rgba(14,14,20,.92)`, 1 px `rgba(255,255,255,.16)` borders, 9-10 px radius, gold `#ffd24a` for highlights, green `#5fe06d` for good numbers, system font 12-13 px. Respect `prefers-reduced-motion`. Let the player drag or hide anything that floats.
 
+
+**Nothing you float may leave the screen.** Tooltips, menus, hover cards and pop-outs are placed with `__ccUI.place(el, anchorRect, { mode })`, or clamped with `__ccUI.clampToViewport(el)` after you position them yourself (details: docs/DESIGN-SYSTEM.md, principle 10). The UI kit also clamps any `position:fixed` element with a `cc-` id or class that you add to the page, but do not rely on that for placement: say where it goes.
+
 ## 8. Test and debug
 
 1. Copy your folder into the plugins folder and restart ScapeLite once.

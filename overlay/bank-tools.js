@@ -217,7 +217,7 @@
     document.body.appendChild(m);
     const r = btn.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(innerWidth - m.offsetWidth - 4, r.left)) + 'px';
-    m.style.top = Math.min((window.__ccVH ? window.__ccVH() : window.innerHeight) - m.offsetHeight - 4, r.bottom + 4) + 'px';
+    m.style.top = Math.min((window.__ccVH ? window.__ccVH() : window.innerHeight) - m.offsetHeight - 4, r.bottom + 4) + 'px'; try { window.__ccUI.clampToViewport(m, 4); } catch (e) { /* kit not there */ }
     document.addEventListener('mousedown', onDocDown, true);
   }
   let passClick = false;
@@ -468,7 +468,7 @@
     document.body.appendChild(dd);
     const r = btn.getBoundingClientRect();
     dd.style.left = Math.max(4, Math.min(innerWidth - dd.offsetWidth - 4, r.left)) + 'px';
-    dd.style.top = Math.min((window.__ccVH ? window.__ccVH() : window.innerHeight) - dd.offsetHeight - 4, r.bottom + 2) + 'px';
+    dd.style.top = Math.min((window.__ccVH ? window.__ccVH() : window.innerHeight) - dd.offsetHeight - 4, r.bottom + 2) + 'px'; try { window.__ccUI.clampToViewport(dd, 4); } catch (e) { /* kit not there */ }
     dd.addEventListener('mouseenter', () => clearTimeout(ddTimer));
     dd.addEventListener('mouseleave', () => { ddTimer = setTimeout(closeDd, 250); });
   }

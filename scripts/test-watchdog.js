@@ -63,5 +63,21 @@ t('running -> tray acts only on lock/heartbeat', !w.supervisorOwnsRecovery({ sta
   t('scenario: supervisor lock stale -> not ok and would be restarted at once', !sup.ok && w.retryDecision({ failures: 0, nextAt: 0 }, now).go);
 })();
 
+// --- command-line cache: no powershell lookup twice a minute ---
+(function () {
+  const L = (pid, mtimeMs) => ({ exists: true, pid, mtimeMs: mtimeMs == null ? 111 : mtimeMs }), t0 = 1000000, cache = {};
+  t('empty cache -> no hit', w.cachedCommand(cache, 'watcher', L(10), t0) === null);
+  w.rememberCommand(cache, 'watcher', L(10), 'node C:/r/overlay/panel-resize-watcher.js', 'running', t0);
+  t('same pid and lock, a minute later -> reused', w.cachedCommand(cache, 'watcher', L(10), t0 + 60000) === 'node C:/r/overlay/panel-resize-watcher.js');
+  t('another pid -> looked up again', w.cachedCommand(cache, 'watcher', L(11), t0 + 60000) === null);
+  t('lock file rewritten -> looked up again', w.cachedCommand(cache, 'watcher', L(10, 222), t0 + 60000) === null);
+  t('after 10 minutes -> looked up again', w.cachedCommand(cache, 'watcher', L(10), t0 + w.CMD_REUSE_MS + 1) === null);
+  t('the other program has its own entry', w.cachedCommand(cache, 'supervisor', L(10), t0 + 1000) === null);
+  w.rememberCommand(cache, 'watcher', L(10), 'chrome.exe', 'reused', t0 + 5);
+  t('a reused pid is never cached', w.cachedCommand(cache, 'watcher', L(10), t0 + 6) === null);
+  w.rememberCommand(cache, 'watcher', L(10), null, 'unverified', t0 + 7);
+  t('an unreadable command line is not cached either', w.cachedCommand(cache, 'watcher', L(10), t0 + 8) === null);
+})();
+
 console.log(fail ? fail + ' FAILED, ' + pass + ' passed' : 'all ' + pass + ' passed');
 process.exit(fail ? 1 : 0);

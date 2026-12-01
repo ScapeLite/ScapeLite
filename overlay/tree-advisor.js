@@ -419,7 +419,12 @@
   // ---- node tooltip
   let tipEl = null;
   function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
-  function moveTip(e) { if (!tipEl) return; tipEl.style.left = Math.min(innerWidth - 240, e.clientX + 14) + 'px'; tipEl.style.top = (e.clientY + 14) + 'px'; }
+  function moveTip(e) {
+    if (!tipEl) return;
+    const K = window.__ccUI;   // ON-SCREEN RULE: the shared placement keeps the tip fully inside the viewport (flips and shrinks); the old hand placement is the fallback
+    if (K && K.place) { K.place(tipEl, { left: e.clientX, top: e.clientY, right: e.clientX, bottom: e.clientY }, { mode: 'corner', gap: 14 }); return; }
+    tipEl.style.left = Math.min(innerWidth - 240, e.clientX + 14) + 'px'; tipEl.style.top = (e.clientY + 14) + 'px';
+  }
   function showTip(p, tg, id, e) {
     hideTip(); if (!id) return;
     const n = p.T.nodes[id];

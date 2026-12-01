@@ -278,6 +278,8 @@ html[data-cc-density=roomy]{--cc-gap:11px;--cc-pad:15px;--cc-row-pad:8px 12px;--
 .cc-wd-tab i{font-style:normal;margin-top:8px;padding:2px 0;border-radius:99px;background:var(--cc-accent);color:var(--cc-accent-ink);font-size:11px;min-width:18px;text-align:center;writing-mode:horizontal-tb}
 .cc-wd-box{position:absolute;right:0;top:8px;bottom:8px;width:var(--cc-wd-w,400px);max-width:calc(100% - 60px);pointer-events:auto;display:flex;flex-direction:column;box-sizing:border-box;background:var(--cc-bg);border:1px solid var(--cc-border-strong);border-right:0;border-radius:12px 0 0 12px;box-shadow:-10px 0 28px rgba(0,0,0,.55);transform:translateX(105%);transition:transform var(--cc-dur-2,.2s) ease;visibility:hidden}
 .cc-wd.open .cc-wd-box{transform:none;visibility:visible}
+.cc-wd-box.edge{box-shadow:inset 3px 0 0 var(--cc-accent),-10px 0 28px rgba(0,0,0,.55)}
+.cc-wd-box.drag,.cc-wd-box.drag *{user-select:none}
 .cc-wd.open .cc-wd-tab{right:min(var(--cc-wd-w,400px),calc(100% - 60px))}
 .cc-wd-hd{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--cc-border);flex:none}
 .cc-wd-hd b{font-size:15px;color:var(--cc-text)}.cc-wd-hd .chip{margin-left:auto;color:var(--cc-text-dim);font-size:12.5px;white-space:nowrap}
@@ -286,7 +288,8 @@ html[data-cc-density=roomy]{--cc-gap:11px;--cc-pad:15px;--cc-row-pad:8px 12px;--
 .cc-wd-bd{flex:1;min-height:0;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .cc-wd,.cc-wd *{scrollbar-width:none}.cc-wd ::-webkit-scrollbar{display:none}
 .cc-menu{position:fixed;z-index:var(--cc-z-menu);min-width:calc(210 * var(--u));max-width:calc(320 * var(--u));padding:calc(4 * var(--u));background:var(--cc-bg-2);border:1px solid var(--cc-border-strong);border-radius:calc(10 * var(--u));box-shadow:var(--cc-sh-pop);color:var(--cc-text);font:var(--cc-fs-sm)/1.3 var(--cc-font);animation:cc-pop-in var(--cc-dur-2) var(--cc-ease-out)}
-.cc-mi{position:relative;display:grid;grid-template-columns:calc(18 * var(--u)) minmax(0,1fr) auto calc(12 * var(--u));align-items:center;gap:calc(6 * var(--u));width:100%;min-height:calc(28 * var(--u));padding:0 calc(8 * var(--u)) 0 calc(6 * var(--u));border:0;border-radius:calc(6 * var(--u));background:none;font:inherit;color:var(--cc-text);text-align:left;cursor:pointer;white-space:nowrap}
+.cc-mi{position:relative;display:grid;grid-template-columns:calc(18 * var(--u)) minmax(0,1fr) auto calc(12 * var(--u));align-items:center;gap:calc(6 * var(--u));width:100%;min-height:calc(28 * var(--u));padding:0 calc(8 * var(--u)) 0 calc(6 * var(--u));border:0;border-radius:calc(6 * var(--u));background:none;font:inherit;color:var(--cc-text);text-align:left;cursor:pointer;white-space:normal;overflow-wrap:break-word;padding-top:calc(4 * var(--u));padding-bottom:calc(4 * var(--u));line-height:1.25}
+.cc-mi>*{min-width:0}
 .cc-mi:hover,.cc-mi:focus-visible,.cc-mi.open{background:var(--cc-bg-hover)}
 .cc-mi:active{background:var(--cc-bg-3)}
 .cc-mi .ck{width:calc(14 * var(--u));text-align:center;color:var(--cc-accent);font-weight:700}
@@ -301,7 +304,7 @@ html[data-cc-density=roomy]{--cc-gap:11px;--cc-pad:15px;--cc-row-pad:8px 12px;--
 .cc-msep{height:1px;margin:calc(4 * var(--u)) calc(6 * var(--u));background:var(--cc-border)}
 .cc-mslider{display:grid;grid-template-columns:1fr auto;gap:calc(2 * var(--u)) calc(10 * var(--u));padding:calc(6 * var(--u)) calc(8 * var(--u))}
 .cc-mslider .cc-range{grid-column:1 / -1}.cc-mslider span{color:var(--cc-text-dim)}.cc-mslider b{font-weight:600;font-variant-numeric:tabular-nums}
-.cc-menu .cc-menu{position:absolute;left:calc(100% - 4px);top:-5px}
+.cc-menu .cc-menu{position:absolute;left:calc(100% - 4px);top:-5px;width:max-content}
 .cc-menu .cc-menu.flip{left:auto;right:calc(100% - 4px)}
 .cc-align{display:grid;grid-template-columns:repeat(3,calc(28 * var(--u)));gap:calc(3 * var(--u))}
 .cc-align button{height:calc(28 * var(--u));border:1px solid var(--cc-border);border-radius:calc(6 * var(--u));background:var(--cc-bg-3);color:var(--cc-text-dim);cursor:pointer}
@@ -488,18 +491,267 @@ html[data-cc-density=roomy]{--cc-gap:11px;--cc-pad:15px;--cc-row-pad:8px 12px;--
   }
   const ccRO = new ResizeObserver((es) => es.forEach((e) => { try { ccScale(e.target); } catch (x) { /* element gone */ } }));
   function ccWatch(el) { el.classList.add('cc-s'); ccScale(el); ccRO.observe(el); }
+  // ---------------------------------------------------------------- ON-SCREEN RULE: nothing ScapeLite floats is ever allowed to leave the viewport.
+  // One place does the maths (the //#core block below, a pure function tested in node by scripts/test-onscreen.js) and one place does the DOM work (place / clampToViewport).
+  // Every tooltip, menu, hover card and pop-out is placed with place() or checked by clampToViewport(); on top of that a watcher (floatWatch, below) clamps any floating
+  // ScapeLite element that is shown or resized, so a hand-placed one cannot slip through. Panels the user drags are not floating things: they have keepOnScreen (ui-scale.js).
+  //#core-begin
+  // Where to put a box (w x h) next to an anchor ({ left, top, right, bottom }, a point has right = left) inside a viewport (vw x vh) with margin m.
+  //   mode 'stack': below the anchor (or above when it does not fit), aligned to its left edge;  'side': right of it (or left), aligned to its top edge;
+  //   'corner': right and below the anchor, each axis flipping on its own (a tooltip at the pointer). prefer 'above' / 'left' starts on the other side.
+  // The answer always lies inside the viewport: a box bigger than the room gets maxW / maxH (the caller makes it scroll inside) and is shifted into view.
+  function beside(lo, hi, size, gap, after, m, V) {
+    const roomAfter = V - m - (hi + gap), roomBefore = (lo - gap) - m;
+    const order = after ? [0, 1] : [1, 0];
+    for (let i = 0; i < 2; i++) { const s = order[i], room = s === 0 ? roomAfter : roomBefore; if (size <= room) return { pos: s === 0 ? hi + gap : lo - gap - size, size }; }
+    const s = roomAfter >= roomBefore ? 0 : 1, room = Math.max(0, s === 0 ? roomAfter : roomBefore);
+    if (room < Math.min(size, 120)) return along(lo, size, V, m);   // no side has room worth using: cover the anchor rather than leave the screen
+    return { pos: s === 0 ? hi + gap : lo - gap - room, size: room };
+  }
+  function along(lo, size, V, m) {
+    const sz = Math.max(0, Math.min(size, V - 2 * m)); let p = lo;
+    if (p + sz > V - m) p = V - m - sz;
+    if (p < m) p = m;
+    return { pos: p, size: sz };
+  }
+  function placeNear(w, h, a, vw, vh, o) {
+    o = o || {}; const m = o.m == null ? 8 : o.m, g = o.gap == null ? 8 : o.gap, mode = o.mode || 'stack', pr = o.prefer || '';
+    let x, y;
+    if (mode === 'side') { x = beside(a.left, a.right, w, g, pr !== 'left', m, vw); y = along(a.top, h, vh, m); }
+    else if (mode === 'corner') { x = beside(a.left, a.right, w, g, pr !== 'left', m, vw); y = beside(a.top, a.bottom, h, g, pr !== 'above', m, vh); }
+    else { y = beside(a.top, a.bottom, h, g, pr !== 'above', m, vh); x = along(o.align === 'center' ? (a.left + a.right) / 2 - Math.min(w, vw - 2 * m) / 2 : a.left, w, vw, m); }
+    const res = { left: x.pos, top: y.pos, w: x.size, h: y.size, maxW: x.size < w ? x.size : 0, maxH: y.size < h ? y.size : 0 };
+    const A = o.avoid && o.avoid.length ? o.avoid : null;
+    if (A && hits(res.left, res.top, res.w, res.h, A, o.avoidGap == null ? 4 : o.avoidGap)) {   // another tip / card is open there: look for a free spot
+      const q = placeAround(res.w, res.h, a, vw, vh, { m, g, mode, pr, A, ag: o.avoidGap == null ? 4 : o.avoidGap });
+      res.left = q.left; res.top = q.top; res.avoided = q.free ? 1 : 2;   // 1 = moved to a free spot, 2 = no free spot: stacked next to the other card
+    }
+    return res;
+  }
+  // Does a box (l, t, w, h) come within gap g of any of the rects in A ({ left, top, right, bottom })?
+  function hits(l, t, w, h, A, g) { for (let i = 0; i < A.length; i++) { const b = A[i]; if (l < b.right + g && l + w > b.left - g && t < b.bottom + g && t + h > b.top - g) return true; } return false; }
+  // A free spot for a w x h box that does not touch the rects in A: the preferred side of the anchor, then the opposite side, then the other sides, then next to each of the
+  // other cards (shifted along the free edge). When nothing is free it is stacked beside the first card, on the side with the most room: still fully inside the viewport.
+  function placeAround(w, h, a, vw, vh, o) {
+    const m = o.m, g = o.g, A = o.A, ag = o.ag;
+    const cx = (x) => Math.max(m, Math.min(x, vw - m - w)), cy = (y) => Math.max(m, Math.min(y, vh - m - h));
+    const R = a.right + g, L = a.left - g - w, B = a.bottom + g, T = a.top - g - h;
+    let c;
+    if (o.mode === 'side') c = [[R, cy(a.top)], [L, cy(a.top)], [cx(a.left), B], [cx(a.left), T]];
+    else if (o.mode === 'corner') c = [[R, B], [L, B], [R, T], [L, T]];
+    else c = [[cx(a.left), B], [cx(a.left), T], [R, cy(a.top)], [L, cy(a.top)]];
+    if (o.pr === 'above' || o.pr === 'left') c.sort((p, q) => (o.pr === 'above' ? (p[1] < q[1] ? -1 : p[1] > q[1] ? 1 : 0) : (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0)));
+    const inside = (p) => p[0] >= m - 1e-6 && p[1] >= m - 1e-6 && p[0] + w <= vw - m + 1e-6 && p[1] + h <= vh - m + 1e-6;
+    for (let i = 0; i < c.length; i++) if (inside(c[i]) && !hits(c[i][0], c[i][1], w, h, A, ag)) return { left: c[i][0], top: c[i][1], free: true };
+    const adj = [];
+    A.forEach((b) => {   // next to each open card, sliding along its edge so the box stays near the anchor
+      [a.top, b.top, b.bottom - h].forEach((y) => { adj.push([b.right + ag, cy(y)]); adj.push([b.left - ag - w, cy(y)]); });
+      [a.left, b.left, b.right - w].forEach((x) => { adj.push([cx(x), b.bottom + ag]); adj.push([cx(x), b.top - ag - h]); });
+    });
+    const dist = (p) => Math.abs(p[0] - a.left) + Math.abs(p[1] - a.top);
+    const free = adj.filter(inside).filter((p) => !hits(p[0], p[1], w, h, A, ag)).sort((p, q) => dist(p) - dist(q))[0];
+    if (free) return { left: free[0], top: free[1], free: true };
+    const b0 = A[0], room = [vw - m - (b0.right + ag), (b0.left - ag) - m, vh - m - (b0.bottom + ag), (b0.top - ag) - m];   // right, left, below, above of the first card
+    const best = room.indexOf(Math.max.apply(null, room));
+    const p = best === 0 ? [b0.right + ag, cy(a.top)] : best === 1 ? [b0.left - ag - w, cy(a.top)] : best === 2 ? [cx(a.left), b0.bottom + ag] : [cx(a.left), b0.top - ag - h];
+    return { left: cx(p[0]), top: cy(p[1]), free: false };
+  }
+  // How far a rect ({ left, top, width, height }) has to move to lie inside the viewport with margin m. An axis the rect fills (a full-screen veil) is left alone;
+  // a rect bigger than the room is aligned to the top / left margin (the caller shrinks it).
+  function fitRect(r, vw, vh, m) {
+    const ax = (lo, size, V) => {
+      if (size >= V - 0.5 && Math.abs(lo) < 0.5) return 0;   // fills the axis from the edge (a full-screen veil): not a floating box
+      if (size > V - 2 * m) return m - lo;
+      if (lo < m) return m - lo;
+      if (lo + size > V - m) return V - m - (lo + size);
+      return 0;
+    };
+    return { dx: ax(r.left, r.width, vw), dy: ax(r.top, r.height, vh) };
+  }
+  // ---- cards: ONE size model for the hover card and the pinned panel of a module (docs/ARCHITECTURE-CARDS.md, "One size, one scale").
+  // The pinned panel keeps { w, h } in layout pixels (what the user dragged it to) and gets the CSS scale of the ScapeLite panels; the hover card of the same module takes
+  // the same width, the same height (when the user sized it) and the same scale, so both are the same box on screen. o: { saved: { w, h } | null, defW, scale, vw, vh,
+  // roomH (usable height in screen pixels), minW, minH, m (margin) }. Returns layout pixels: { w, h (null = as tall as the content), maxH, s }.
+  function cardGeometry(o) {
+    const s = o.scale > 0 ? o.scale : 1, m = o.m == null ? 6 : o.m, vw = o.vw, roomH = Math.max(60, o.roomH == null ? o.vh - 2 * m : o.roomH);
+    const maxW = Math.max(60, Math.floor((vw - 2 * m) / s)), maxH = Math.max(60, Math.floor(roomH / s));
+    const minW = Math.min(o.minW || 260, maxW), minH = Math.min(o.minH || 120, maxH);
+    const sv = o.saved && o.saved.w >= 100 && o.saved.h >= 90 ? o.saved : null;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    return { w: Math.round(clamp(sv ? sv.w : o.defW, minW, maxW)), h: sv ? Math.round(clamp(sv.h, minH, maxH)) : null, maxH, s };
+  }
+  // A corner drag of a card: start { w, h } (layout px), d { dx, dy } the pointer moved (screen px), o: { scale, up (a card that hangs above its bar grows upwards, so a drag up is
+  // taller), vw, roomH, minW, minH, m }. The size follows the pointer 1:1 on screen and stays between the minimum and the room.
+  function resizeBox(start, d, o) {
+    const g = cardGeometry({ saved: null, defW: start.w, scale: o.scale, vw: o.vw, vh: o.roomH, roomH: o.roomH, minW: o.minW, minH: o.minH, m: o.m });
+    const s = g.s, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const minW = Math.min(o.minW || 260, Math.max(60, Math.floor((o.vw - 2 * (o.m == null ? 6 : o.m)) / s))), minH = Math.min(o.minH || 120, g.maxH);
+    return { w: Math.round(clamp(start.w + d.dx / s, minW, Math.max(60, Math.floor((o.vw - 2 * (o.m == null ? 6 : o.m)) / s)))), h: Math.round(clamp(start.h + (o.up ? -d.dy : d.dy) / s, minH, g.maxH)) };
+  }
+  // Is the point p inside the convex hull of two rects (the module button and its card)? A pointer that travels from the button to the card, across any gap, stays inside the
+  // hull, so the card does not close on the way (the "safe triangle" of menus). Rects are { left, top, right, bottom }.
+  function hullHas(a, b, p, pad) {
+    const e = pad || 0, pts = [];
+    [a, b].forEach((r) => { pts.push([r.left - e, r.top - e], [r.right + e, r.top - e], [r.right + e, r.bottom + e], [r.left - e, r.bottom + e]); });
+    pts.sort((u, v) => (u[0] - v[0]) || (u[1] - v[1]));
+    const cross = (o2, p1, p2) => (p1[0] - o2[0]) * (p2[1] - o2[1]) - (p1[1] - o2[1]) * (p2[0] - o2[0]);
+    const lo = [], up = [];
+    pts.forEach((q) => { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); });
+    for (let i = pts.length - 1; i >= 0; i--) { const q = pts[i]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+    const hull = lo.slice(0, -1).concat(up.slice(0, -1));
+    for (let i = 0; i < hull.length; i++) { const p1 = hull[i], p2 = hull[(i + 1) % hull.length]; if (cross(p1, p2, [p.x, p.y]) < -1e-9) return false; }
+    return hull.length >= 3;
+  }
+  // Fit to content: a hover card of a default size shows ALL of its content, without a scroll bar. H = the natural height of the content (layout px), A = the room between the bar and the
+  // screen edge (screen px), s0 = the scale of the module's pinned panel, minS = the smallest scale that is still readable. The card is as tall as its content while that fits;
+  // otherwise its scale goes down, never below minS. fits = false: even at minS it does not fit, the caller then widens a list into two columns, shows fewer rows or scrolls inside.
+  const FIT_MIN_S = 0.6;
+  function fitCardScale(H, A, s0, minS) {
+    const lo = Math.min(minS == null ? FIT_MIN_S : minS, s0), need = A / Math.max(1, H);
+    if (need >= s0 - 1e-9) return { s: s0, fits: true };
+    const s = Math.max(lo, need);
+    return { s, fits: s * H <= A + 0.5 };
+  }
+  // The widest a list card may become when it is flowed into two columns: twice its width, within the screen at scale s.
+  function cardWideWidth(w, s, vw, m) { return Math.max(w, Math.min(2 * w, Math.floor((vw - 2 * (m == null ? 8 : m)) / (s > 0 ? s : 1)))); }
+  // Does a card that its module's pointer just left stay open? Yes while the card is being resized, and while the pointer is inside the hull of module and card (on its way across the
+  // gap) for at most GRACE_MS after it left; every other case closes it (the caller checks again every 320 ms).
+  const GRACE_MS = 1500;
+  function graceKeeps(inHull, sinceMs, resizing) { return !!resizing || (!!inHull && sinceMs < GRACE_MS); }
+  //#core-end
+  // viewport pixels per css pixel of an element (1 unless the page or one of its ancestors is scaled)
+  const unitOf = (el, r) => {
+    try { const tf = getComputedStyle(el).transform; if (tf && tf !== 'none') return { x: 1, y: 1 }; } catch (e) { /* no style */ }   // the element's own transform (an entrance animation) is not the page scale
+    const w = el.offsetWidth, h = el.offsetHeight; return { x: w > 0 && r.width > 0 ? r.width / w : 1, y: h > 0 && r.height > 0 ? r.height / h : 1 }; };
+  const vp = () => ({ w: Math.max(1, window.innerWidth || 1), h: Math.max(1, (window.__ccVH ? window.__ccVH() : window.innerHeight) || 1) });
+  // Put a fixed element next to an anchor (a rect or a point { left, top, right, bottom }) and keep it on screen. Resets the limits it set last time, measures, places,
+  // lets a too-big element scroll inside, then checks the real rectangle (the game may scale the page) and moves it the last bit.
+  // TIPS DO NOT OVERLAP: the tips, cards and menus that are open at the same time (the stamp tip over the task's own hover card, the Info Bar card and a queue pop-out ...) are
+  // kept apart. A tip that is placed with place() avoids the rects of the tips that were opened before it (TIP_SEL below, plus o.avoid); it tries its preferred side, the opposite
+  // one, the other sides, then next to the other card, and only as a last resort stacks beside it. The on-screen rule always wins. A tip placed with place() is remembered
+  // (placed) and put again when an older tip appears, moves, resizes or closes (reflow, run by the float watcher), so the order of opening does not matter.
+  const TIP_SEL = '.cc-tip.on,#cc-bar-tip,#cc-q-tip3,.cc-menu,.cc-pot-tip,.cc-q-tray,[data-cc-tip]';
+  const placed = new Map();   // el -> { anchor: rect | () => rect, o, seq }
+  let tipSeq = 0, reflowing = false;
+  const rectOf = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+  function openTips(except) {   // the visible tips / cards / menus, with how long ago they opened (older = smaller seq; ones not placed by place() count as older than any)
+    const out = [];
+    try {
+      document.querySelectorAll(TIP_SEL).forEach((e) => {
+        if (e === except || (except && (except.contains(e) || e.contains(except))) || e.hidden) return;
+        const r = e.getBoundingClientRect(); if (!(r.width > 4 && r.height > 4)) return;
+        try { if (getComputedStyle(e).visibility === 'hidden') return; } catch (x) { /* no style */ }
+        const pl = placed.get(e); out.push({ el: e, seq: pl ? pl.seq : 0, rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom } });
+      });
+    } catch (e) { /* no document */ }
+    return out;
+  }
+  function place(el, anchor, o, reflow) {
+    o = o || {}; const m = o.margin == null ? 8 : o.margin, v = vp();
+    let me = placed.get(el);
+    if (!reflow) { const now = Date.now(); if (!me || now - (me.last || 0) > 700) me = { seq: ++tipSeq }; me.last = now; me.anchor = anchor; me.o = o; placed.set(el, me); }
+    if (!me) return el;
+    el.style.maxWidth = ''; el.style.maxHeight = ''; el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.left = '0px'; el.style.top = '0px';
+    const r = el.getBoundingClientRect();
+    const avoid = o.avoid === false ? [] : openTips(el).filter((t) => t.seq < me.seq || (!placed.has(t.el))).map((t) => t.rect).concat((o.avoid || []).map((x) => (x && x.getBoundingClientRect ? rectOf(x) : x)));
+    const a = typeof anchor === 'function' ? anchor() : anchor;
+    const p = placeNear(r.width, r.height, a, v.w, v.h, { m, gap: o.gap, mode: o.mode, prefer: o.prefer, align: o.align, avoid, avoidGap: o.avoidGap });
+    const u = unitOf(el, r);
+    if (p.maxW) { el.style.maxWidth = (p.maxW / u.x) + 'px'; el.style.overflowX = 'auto'; }
+    if (p.maxH) { el.style.maxHeight = (p.maxH / u.y) + 'px'; el.style.overflowY = 'auto'; }
+    el.style.left = p.left + 'px'; el.style.top = p.top + 'px';
+    clampToViewport(el, m);
+    el.__ccSelf = 1; setTimeout(() => { el.__ccSelf = 0; }, 0);   // our own write: the watcher must not treat it as someone else's change
+    if (p.avoided) el.dataset.ccAvoid = String(p.avoided); else delete el.dataset.ccAvoid;
+    return el;
+  }
+  // put every remembered tip again (an older tip appeared, moved or closed). Throttled to one pass a frame; the tip that is being placed is left alone.
+  let reflowRaf = 0;
+  function reflowAsk() { if (reflowing || reflowRaf) return; reflowRaf = requestAnimationFrame(() => { reflowRaf = 0; reflowAll(); }); }
+  function reflowAll() {
+    reflowing = true;
+    try {
+      Array.from(placed.keys()).forEach((el) => {
+        if (!el.isConnected) { placed.delete(el); return; }
+        if (el.classList.contains('cc-tip') && !el.classList.contains('on')) return;   // the shared tooltip while it is not shown
+        const r = el.getBoundingClientRect(); if (!(r.width > 4 && r.height > 4)) return;
+        try { if (getComputedStyle(el).visibility === 'hidden' || el.hidden) return; } catch (x) { /* no style */ }
+        const me = placed.get(el); if (me && Date.now() - (me.last || 0) < 80) return;   // placed this very moment
+        place(el, me.anchor, me.o, true);
+      });
+    } finally { reflowing = false; }
+  }
+  // The safety net for one element: measure its real rectangle and move it inside the viewport (a few passes: the page may be scaled), shrinking it first when it is
+  // bigger than the room (it then scrolls inside). Returns true when it had to move or shrink it.
+  function clampToViewport(el, margin) {
+    const m = margin == null ? 8 : margin; let moved = false;
+    let kx = 1, ky = 1;   // viewport pixels per css pixel of left / top: 1 normally, other when the page is scaled; learnt from the first move
+    for (let pass = 0; pass < 4; pass++) {
+      const v = vp(), r = el.getBoundingClientRect(); if (!r.width && !r.height) return moved;
+      const u = unitOf(el, r);
+      if (r.width > v.w - 2 * m && !(r.width >= v.w - 0.5 && Math.abs(r.left) < 0.5)) { el.style.maxWidth = ((v.w - 2 * m) / u.x) + 'px'; el.style.overflowX = 'auto'; moved = true; }
+      if (r.height > v.h - 2 * m && !(r.height >= v.h - 0.5 && Math.abs(r.top) < 0.5)) { el.style.maxHeight = ((v.h - 2 * m) / u.y) + 'px'; el.style.overflowY = 'auto'; moved = true; }
+      const r2 = el.getBoundingClientRect(), f = fitRect(r2, v.w, v.h, m);
+      if (!f.dx && !f.dy) return moved;
+      const cs = getComputedStyle(el), curL = parseFloat(cs.left), curT = parseFloat(cs.top);
+      el.style.right = 'auto'; el.style.bottom = 'auto';
+      const cx = f.dx / kx, cy = f.dy / ky;
+      el.style.left = ((isFinite(curL) ? curL : r2.left) + cx) + 'px'; el.style.top = ((isFinite(curT) ? curT : r2.top) + cy) + 'px'; moved = true;
+      const r3 = el.getBoundingClientRect();   // what the move really did: learn the page scale
+      if (cx && Math.abs(r3.left - r2.left) > 0.01) kx = (r3.left - r2.left) / cx;
+      if (cy && Math.abs(r3.top - r2.top) > 0.01) ky = (r3.top - r2.top) / cy;
+    }
+    return moved;
+  }
+  // The watcher: any element ScapeLite adds straight to the page (a tooltip, menu, hover card, pop-out, toast ...) that is position:fixed is clamped when it appears and
+  // again whenever it is resized, restyled or shown. Panels, docks and the bars are left alone (the user places them), and so is anything marked data-cc-nofloatclamp
+  // (a card being dragged). An element that is still animating in is checked when the animation is over.
+  const FLOAT_SKIP = '.cc-panel,[data-cc-panel],.cc-wd,.cc-dock,.cc-bar,#cc-bar,[data-cc-nofloatclamp]';
+  const floatSeen = new WeakSet(); let floatQ = new Set(), floatRaf = 0, floatBusy = false, floatRO = null, floatMO = null, floatAO = null;
+  function floatRun() {
+    floatRaf = 0; const batch = Array.from(floatQ); floatQ = new Set(); floatBusy = true;
+    try {
+      batch.forEach((el) => {
+        if (!el.isConnected || el.hidden) return;
+        try { if (el.getAnimations && el.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity)) { floatQ.add(el); return; } } catch (e) { /* no animations api */ }
+        try { clampToViewport(el, 8); } catch (e) { /* element gone */ }
+      });
+    } finally { floatBusy = false; }
+    if (floatQ.size) floatRaf = setTimeout(floatRun, 120);
+  }
+  function floatAsk(el) { floatQ.add(el); if (!floatRaf) floatRaf = requestAnimationFrame(floatRun); try { if (el.matches && el.matches(TIP_SEL)) reflowAsk(); } catch (e) { /* gone */ } }
+  function floatConsider(el) {
+    if (!el || el.nodeType !== 1 || floatSeen.has(el)) return;
+    const id = el.id || '', cls = typeof el.className === 'string' ? el.className : '';
+    if (!/^cc-/.test(id) && !/(^|\s)cc-/.test(cls)) return;
+    try { if (el.matches(FLOAT_SKIP) || getComputedStyle(el).position !== 'fixed') return; } catch (e) { return; }
+    floatSeen.add(el); floatRO.observe(el); floatAO.observe(el, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] }); floatAsk(el);
+  }
+  function floatWatch() {
+    if (floatMO || !document.body) return;
+    floatRO = new ResizeObserver((es) => es.forEach((e) => floatAsk(e.target)));
+    floatAO = new MutationObserver((ms) => { if (floatBusy || reflowing) return; ms.forEach((m) => { if (m.target.__ccSelf) return; floatAsk(m.target); }); });
+    floatMO = new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach(floatConsider); if (m.removedNodes.length) reflowAsk(); }));
+    floatMO.observe(document.body, { childList: true });
+    Array.prototype.forEach.call(document.body.children, floatConsider);
+    window.addEventListener('resize', floatResize);
+  }
+  function floatResize() { Array.prototype.forEach.call(document.body.children, (el) => { if (floatSeen.has(el)) floatAsk(el); }); }
+  function floatStop() { try { if (floatMO) floatMO.disconnect(); if (floatAO) floatAO.disconnect(); if (floatRO) floatRO.disconnect(); window.removeEventListener('resize', floatResize); } catch (e) { /* gone */ } floatMO = floatAO = floatRO = null; cancelAnimationFrame(floatRaf); clearTimeout(floatRaf); floatRaf = 0; floatQ = new Set(); }
   // Menu: append to the page, keep it on screen, flip submenus left near the right edge.
   function ccPlace(menu, x, y) {
     document.body.appendChild(menu);
     const w = menu.offsetWidth, hh = menu.offsetHeight;
-    menu.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
-    menu.style.top = Math.max(8, Math.min(y, innerHeight - hh - 8)) + 'px';
+    menu.style.left = Math.max(8, Math.min(x, vp().w - w - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, vp().h - hh - 8)) + 'px';
+    clampToViewport(menu, 8);   // too tall or too wide for the screen: it shrinks and scrolls inside, it never leaves it
     menu.querySelectorAll('.cc-mi.sub').forEach((mi) => mi.addEventListener('mouseenter', () => {
       const sm = mi.querySelector(':scope>.cc-menu'); if (!sm) return;
       sm.classList.remove('flip'); sm.style.top = '';
       const r = sm.getBoundingClientRect();
-      if (r.right > innerWidth - 4) sm.classList.add('flip');
-      if (r.bottom > innerHeight - 4) sm.style.top = -(r.bottom - innerHeight + 8) + 'px';
+      if (r.right > vp().w - 4) sm.classList.add('flip');
+      if (r.bottom > vp().h - 4) sm.style.top = -(r.bottom - vp().h + 8) + 'px';
+      clampToViewport(sm, 8);
     }));
   }
   // Tooltip that follows the pointer: one shared .cc-tip. content(el) returns a DOM node (never innerHTML with game text).
@@ -508,15 +760,8 @@ html[data-cc-density=roomy]{--cc-gap:11px;--cc-pad:15px;--cc-row-pad:8px 12px;--
     root.addEventListener('mousemove', (e) => {
       const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) { tip.classList.remove('on'); tip.__for = null; return; }
       if (tip.__for !== t) { const c = content(t); if (!c) { tip.classList.remove('on'); return; } tip.replaceChildren(c); tip.__for = t; }
-      const w = tip.offsetWidth, hh = tip.offsetHeight;
-      if (tipAtCursor()) {
-        tip.style.left = (e.clientX + 16 + w > innerWidth - 8 ? e.clientX - w - 16 : e.clientX + 16) + 'px';
-        tip.style.top = (e.clientY + 16 + hh > innerHeight - 8 ? e.clientY - hh - 16 : e.clientY + 16) + 'px';
-      } else {
-        const r = t.getBoundingClientRect();
-        tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
-        tip.style.top = (r.bottom + 8 + hh > innerHeight - 8 ? Math.max(8, r.top - hh - 8) : r.bottom + 8) + 'px';
-      }
+      if (tipAtCursor()) place(tip, { left: e.clientX, top: e.clientY, right: e.clientX, bottom: e.clientY }, { mode: 'corner', gap: 16 });
+      else place(tip, t.getBoundingClientRect(), { mode: 'stack', gap: 8 });
       tip.classList.add('on');
     });
     root.addEventListener('mouseleave', () => { tip.classList.remove('on'); tip.__for = null; });
@@ -618,7 +863,7 @@ html[data-cc-density=roomy]{--cc-gap:11px;--cc-pad:15px;--cc-row-pad:8px 12px;--
     closeMenu();
     const m = h('div', 'cc-menu'); m.setAttribute('role', 'menu'); if (opts && opts.cls) m.classList.add(opts.cls);
     ['contextmenu', 'mousedown'].forEach((t) => m.addEventListener(t, (e) => { e.stopPropagation(); if (t === 'contextmenu') e.preventDefault(); }));
-    menuItems(m, items); ccPlace(m, x, y); if (opts && opts.up) m.style.top = Math.max(8, Math.min(y - m.offsetHeight, innerHeight - m.offsetHeight - 8)) + 'px'; openMenu = m; if (opts && opts.onClose) m.__onClose = opts.onClose;
+    menuItems(m, items); ccPlace(m, x, y); if (opts && opts.up) { m.style.top = Math.max(8, Math.min(y - m.offsetHeight, vp().h - m.offsetHeight - 8)) + 'px'; clampToViewport(m, 8); } openMenu = m; if (opts && opts.onClose) m.__onClose = opts.onClose;
     return m;
   }
   const menuDown = (e) => { if (openMenu && !(e.target.closest && e.target.closest('.cc-menu'))) closeMenu(); };
@@ -926,10 +1171,15 @@ html[data-cc-density=roomy]{--cc-gap:11px;--cc-pad:15px;--cc-row-pad:8px 12px;--
     // Pure CSS (:has), because the game rewrites its container's class and style on its own.
     // The window's content keeps the layout it was made for and is SCALED to the room that is left (zoom = room / full width), so every column stays whole instead of
     // being squeezed or cut off.
-    const D = o.width || 400, pushCss = document.createElement('style'); document.head.appendChild(pushCss);
+    // The drawer's width is the player's: drag its left border (the border lights up, the cursor turns into a resize arrow), double-click the border to go back to the default.
+    // It is kept per drawer, clamped to the window (min 280 px, never wider than the window less the tab and 260 px for the window's own content).
+    const D0 = o.width || 400, wKey = 'wdw:' + o.id, wClamp = (v) => { const rw = root.clientWidth || 0; return Math.round(Math.max(280, Math.min(rw > 0 ? Math.max(280, rw - 260) : 1400, v))); };
+    let D = D0; { const sw = store.get(wKey, null); if (sw && Number.isFinite(Number(sw.w))) D = Math.max(280, Math.min(1400, Number(sw.w))); } root.style.setProperty('--cc-wd-w', D + 'px');
+    const pushCss = document.createElement('style'); document.head.appendChild(pushCss);
     let zNow = 0;
     const rule = (z) => '.modal-container:has(> #' + o.id + '.open:not([hidden])) .modal-main{box-sizing:border-box;padding-right:' + D + 'px} .modal-container:has(> #' + o.id + '.open:not([hidden])) .modal-body{zoom:' + z + '}';
     const fit = () => {
+      if (root.clientWidth && !root.hidden) { const cl = wClamp(D); if (cl !== D && !wDrag) { D = cl; root.style.setProperty('--cc-wd-w', D + 'px'); zNow = -1; } }   // a smaller window: the drawer is never wider than it can be
       const hst = root.parentElement, mm = hst && hst.querySelector('.modal-main');
       if (!mm || !root.classList.contains('open') || root.hidden) { if (zNow !== 1) { zNow = 1; pushCss.textContent = rule(1); } return; }
       const W = mm.clientWidth, z = W > D + 200 ? Math.max(0.5, Math.round((W - D) / W * 1000) / 1000) : 1;
@@ -940,6 +1190,20 @@ html[data-cc-density=roomy]{--cc-gap:11px;--cc-pad:15px;--cc-row-pad:8px 12px;--
     const apply = () => { root.classList.toggle('open', open); fit(); tab.setAttribute('aria-expanded', String(open)); tab.title = open ? 'Fold ' + o.title : 'Open ' + o.title; };
     const setOpen = (v) => { open = !!v; store.set(key, { open }); apply(); };
     tab.addEventListener('click', (e) => { e.stopPropagation(); setOpen(!open); }); close.addEventListener('click', (e) => { e.stopPropagation(); setOpen(false); });
+    // resize by the left border (display only: nothing in the game is touched). The border zone is the first 6 px of the box.
+    let wDrag = false;
+    const edgeHit = (e) => open && !root.hidden && e.clientX - box.getBoundingClientRect().left <= 6 && e.clientX >= box.getBoundingClientRect().left - 4;
+    box.addEventListener('pointermove', (e) => { if (wDrag) return; const hot = edgeHit(e); box.classList.toggle('edge', hot); box.style.cursor = hot ? 'ew-resize' : ''; });
+    box.addEventListener('pointerleave', () => { if (!wDrag) { box.classList.remove('edge'); box.style.cursor = ''; } });
+    box.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !edgeHit(e)) return;
+      e.preventDefault(); e.stopPropagation(); wDrag = true; box.classList.add('edge', 'drag'); try { box.setPointerCapture(e.pointerId); } catch (x) { /* no capture */ }
+      const r0 = box.getBoundingClientRect(), sc = (r0.width / (box.offsetWidth || 1)) || 1, right = r0.right;   // the window may be scaled: css px = screen px / scale
+      const move = (ev) => { D = wClamp((right - ev.clientX) / sc); root.style.setProperty('--cc-wd-w', D + 'px'); fit(); };
+      const up = () => { box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up); wDrag = false; box.classList.remove('edge', 'drag'); box.style.cursor = ''; store.set(wKey, { w: D }); fit(); };
+      box.addEventListener('pointermove', move); box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    });
+    box.addEventListener('dblclick', (e) => { if (!edgeHit(e)) return; e.stopPropagation(); D = wClamp(D0); root.style.setProperty('--cc-wd-w', D + 'px'); store.set(wKey, null); zNow = -1; fit(); });
     ['mousedown', 'click', 'contextmenu', 'wheel', 'keydown', 'keyup', 'keypress'].forEach((t) => root.addEventListener(t, (e) => e.stopPropagation()));   // the game's window must not react to what happens in the drawer
     const api = {
       el: root, body, isOpen: () => open, setOpen, show: (v) => { root.hidden = !v; fit(); }, setChip: (t) => { const v = t == null ? '' : String(t); if (chip.textContent !== v) chip.textContent = v; },
@@ -954,12 +1218,13 @@ html[data-cc-density=roomy]{--cc-gap:11px;--cc-pad:15px;--cc-row-pad:8px 12px;--
   function teardown() {
     Object.values(panels).forEach((p) => p.destroy());
     life.dispose();
-    if (toastEl) toastEl.remove(); closeMenu();
+    floatStop(); placed.clear(); cancelAnimationFrame(reflowRaf); if (toastEl) toastEl.remove(); closeMenu();
     style.remove(); compStyle.remove(); try { ccRO.disconnect(); } catch (e) { /* none */ }
     const root = document.documentElement; delete root.dataset.ccDensity; ['--cc-accent', '--cc-accent-bg', '--cc-accent-ink', '--cc-fs', '--cc-fs-sm', '--cc-bg', '--cc-bg-2', '--cc-bg-3', '--cc-bg-hover', '--cc-border', '--cc-border-strong', '--cc-text', '--cc-text-dim', '--cc-text-faint', '--cc-good', '--cc-warn', '--cc-bad', '--cc-info', '--cc-magic'].forEach((k) => root.style.removeProperty(k));
     if (window[NS] && window[NS].teardown === teardown) delete window[NS];
     return 'cc ui-kit torn down';
   }
-  window[NS] = { version: 2, teardown, store, h, fmt, linkify, panel, windowDrawer, panels, applyTheme, ccScale, ccWatch, ccPlace, ccTip, ccRange, eventInfo, tipAtCursor, toast, menu, closeMenu, menuRefresh, isMenuOpen: () => !!openMenu, z: { front: zFront, frontWindow: zFrontWindow, top: () => zTop, win: () => (winOpen ? winZ : 0), band: [Z_LO, Z_HI] } };
+  window[NS] = { version: 2, teardown, store, h, fmt, linkify, panel, windowDrawer, panels, applyTheme, ccScale, ccWatch, ccPlace, place, clampToViewport, placeNear, fitRect, cardGeometry, resizeBox, hullHas, graceKeeps, fitCardScale, cardWideWidth, FIT_MIN_S, openTips, reflow: reflowAll, viewport: vp, ccTip, ccRange, eventInfo, tipAtCursor, toast, menu, closeMenu, menuRefresh, isMenuOpen: () => !!openMenu, z: { front: zFront, frontWindow: zFrontWindow, top: () => zTop, win: () => (winOpen ? winZ : 0), band: [Z_LO, Z_HI] } };
+  floatWatch();
   return 'cc ui-kit loaded';
 })();

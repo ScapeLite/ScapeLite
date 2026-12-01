@@ -82,9 +82,16 @@
 #cc-lever-drawer .whyb{overflow-x:auto}
 #cc-lever-drawer .whyb table{width:100%;border-collapse:collapse;margin-top:6px}
 #cc-lever-drawer .whyb td,#cc-lever-drawer .whyb th{padding:2px 5px;text-align:left;font-weight:400;border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap}
+#cc-lever-drawer .whyb td:first-child,#cc-lever-drawer .whyb th:first-child,#cc-lever-drawer .gtab td:first-child,#cc-lever-drawer .gtab th:first-child{position:sticky;left:0;background:var(--cc-bg);z-index:1}   /* the names stay in view while the numbers scroll */
+/* a table that is still wider than the drawer scrolls inside it, and the scrollbar is SHOWN (the drawer hides the others), so no column is cut off without a sign */
+#cc-lever-drawer .whyb,#cc-lever-drawer .gtab{scrollbar-width:thin;scrollbar-color:var(--cc-border-strong) transparent}
+#cc-lever-drawer .whyb::-webkit-scrollbar,#cc-lever-drawer .gtab::-webkit-scrollbar{display:block;height:6px}
+#cc-lever-drawer .whyb::-webkit-scrollbar-thumb,#cc-lever-drawer .gtab::-webkit-scrollbar-thumb{background:var(--cc-border-strong);border-radius:3px}
 #cc-lever-drawer .whyb th{color:var(--cc-text-dim);font-size:12px}
 #cc-lever-drawer .whyb td.r{text-align:right}
-#cc-lever-drawer .gtab{margin-bottom:8px}
+#cc-lever-drawer .gtab{margin-bottom:8px;max-width:100%;overflow-x:auto}   /* the table of the advice is wider than a narrow drawer: it scrolls INSIDE, it never sticks out */
+#cc-lever-drawer select{min-width:0;text-overflow:ellipsis}
+#cc-lever-drawer .minfo,#cc-lever-drawer .sum,#cc-lever-drawer .note{overflow-wrap:break-word}
 #cc-lever-drawer .gtab .gb{display:inline-block;height:8px;border-radius:3px;vertical-align:middle}
 #cc-lever-drawer .gtab .up{color:#6fdc8c}#cc-lever-drawer .gtab .dn{color:var(--cc-bad)}#cc-lever-drawer .gtab .ne{color:var(--cc-text-dim)}
 #cc-lever-drawer .gtab tr.tot td{font-weight:700;border-top:1px solid rgba(255,255,255,.25)}
@@ -107,6 +114,9 @@
   // ------------------------------------------------------------------ reading the lever window
   const tabEl = () => { const t = document.querySelector('#tab-skillcustom.active'); return t && t.getClientRects().length ? t : null; };
   const pFrom = (tip) => { const m = /\((-?\d+)\s*→\s*(-?\d+)\)/.exec(tip || ''); return m ? { from: +m[1], to: +m[2] } : null; };
+  // A row whose weight is at the top (5) has no Increase tip (nothing to raise) but still takes its share of the rolls: read its weight from the Decrease button.
+  // Leaving it out made the page judge a different list than the game rolls from (and than the bell's headless advice).
+  const pBoth = (up, down) => pFrom(up && up.dataset.tipAction) || pFrom(down && down.dataset.tipAction);
   const credits = (T) => { const e = T.querySelector('.cred-amount'); const m = e && /(\d+)\s*\/\s*(\d+)/.exec(e.textContent); return m ? +m[1] : 0; };
   const pageOf = (T) => {
     const ct = T.querySelector('#activities-column .column-title');
@@ -119,9 +129,9 @@
     const rows = [];
     T.querySelectorAll('.skill-weight-row').forEach((r) => {
       const plus = r.querySelector('.ctrl-btn[data-dir="1"]'), minus = r.querySelector('.ctrl-btn[data-dir="-1"]');
-      if (!plus || !minus) return;
-      const sk = plus.dataset.skill, pp = pFrom(plus.dataset.tipAction);
-      if (!sk || !pp || /^(luck|quest|quests)$/i.test(sk) || /Lucky chance|Quest/i.test(plus.dataset.tipEffect || '')) return; // not task-likelihood weights
+      if (!plus && !minus) return;
+      const sk = (plus || minus).dataset.skill, pp = pBoth(plus, minus);
+      if (!sk || !pp || /^(luck|quest|quests)$/i.test(sk) || /Lucky chance|Quest/i.test((plus || minus).dataset.tipEffect || '')) return; // not task-likelihood weights
       const lv =parseInt((r.querySelector('[class*=level]') || r).textContent.replace(/[^\d]/g, ''), 10) || 1;
       rows.push({ id: sk, name: (r.querySelector('[class*=name]') || { textContent: sk }).textContent.trim() || sk, p: pp.from, plus, minus, lv });
     });
@@ -138,10 +148,10 @@
     const rows = [];
     T.querySelectorAll('#activities-column .activity-row').forEach((r) => {
       const id = r.dataset.actId, w = r.querySelector('.ctrl-btn[data-type="weight"][data-dir="1"]'), wm = r.querySelector('.ctrl-btn[data-type="weight"][data-dir="-1"]');
-      if (!id || !w || !wm) return;
+      if (!id || !wm) return;
       const lvEl = r.querySelector('.activity-level');
       if (lvEl && !lvEl.classList.contains('has')) return; // not unlocked yet: it cannot be rolled
-      const pp = pFrom(w.dataset.tipAction); if (!pp) return;
+      const pp = pBoth(w, wm); if (!pp) return;
       const v = b.activityValue(skill, id); if (!v) return;
       const f = route === 'coll' ? (v.newCollection ? 3 : 0.8) : 1;
       rows.push({ id, name: (r.querySelector('.activity-name') || { textContent: id }).textContent.trim(), p: pp.from, plus: w, minus: wm, x: v.x * f, t: v.t });
@@ -166,13 +176,14 @@
     T.querySelectorAll('#activities-column .activity-row').forEach((r) => {
       const id = r.dataset.actId, w = r.querySelector('.ctrl-btn[data-type="weight"][data-dir="1"]'), wm = r.querySelector('.ctrl-btn[data-type="weight"][data-dir="-1"]');
       const info = mv[id];
-      if (!id || !w || !wm || !info) return;
+      if (!id || !wm || !info) return;
       if (!pool.has(id)) return;   // not rolled by this master
       const lvEl = r.querySelector('.activity-level');
       if (lvEl && !lvEl.classList.contains('has')) return; // locked (slay level too low): it cannot be rolled
-      const pp = pFrom(w.dataset.tipAction); if (!pp) return;
+      const pp = pBoth(w, wm); if (!pp) return;
       const qr = (r.querySelector('.activity-qty-range') || { textContent: '' }).textContent.match(/(d+)D+(d+)/);
-      const kills = qr ? (+qr[1] + +qr[2]) / 2 : 70;
+      const kills0 = qr ? (+qr[1] + +qr[2]) / 2 : 70;
+      const kills = b.slayKills ? b.slayKills(kills0) : kills0;   // an Extender / Reducer worn in the fight loadout changes the kills a task really takes (XP, time and drops scale with them)
       const sec = info.sec * kills;
       const qb = r.querySelector('.ctrl-btn[data-type="qty"][data-dir="1"]'), qpp = qb && pFrom(qb.dataset.tipAction);
       const risk = rk && rk.mobs[id] || null, tier = easyTier(risk, heal), hi = hunt && hunt[id] || null, pB = pAny(hi && hi.boost), pC = pAny(hi && hi.coll);
@@ -427,9 +438,17 @@
       const nv = { skill: data.skill, sig: pulls.length || rels.length ? sigOf(cr, data.rows, res.pos) : '' };
       if (!curView || curView.skill !== nv.skill || curView.sig !== nv.sig) viewSince = 0;
       curView = nv;
+    } else if (page === 'total' && route === 'mine') {
+      const nv = { skill: '__total', sig: pulls.length || rels.length ? sigOf(cr, data.rows, res.pos) : '' };
+      if (!curView || curView.skill !== nv.skill || curView.sig !== nv.sig) viewSince = 0;
+      curView = nv;
     } else { curView = null; viewSince = 0; }
+    if (page === 'slay' && !data.other && route === SLAY_ROUTES[0][0]) noteSlay(cr, pulls.length || rels.length);
     seenTick();
+    titleSelects();
   }
+  // the selects cut a long entry off (a narrow drawer): the whole entry is the hover text
+  function titleSelects() { ['.route', '.master', '.focus'].forEach((k) => { const sl = q(k), o = sl && sl.options[sl.selectedIndex]; if (o && sl.title !== o.textContent) sl.title = o.textContent; }); }
 
   // ------------------------------------------------------------------ headless advice for ONE skill (the bell's per-skill alert)
   // The same rows the skill page reads from its window, but taken from game state (bridge.oddsTiers + activityValue), and the SAME optimise(): the alert and
@@ -459,6 +478,36 @@
     SA.set(skill, { key, out });
     return out;
   }
+  // The same for the all-skills page (the total skill credits), on its default route ("My skill priorities"): the skills' weights come from bridge.oddsSkills().
+  let TA = null;
+  function totalAdvice() {
+    const b = bridge(); if (!b || !b.oddsSkills || !b.alertState) return null;
+    const s = b.alertState(), cr = s && s.levers ? s.levers.total : 0;
+    if (!(cr > 0)) return { skill: '__total', credits: 0, changes: [], gain: 0, sig: '' };
+    const sk = b.oddsSkills(); if (!sk) return null;
+    const rows = [];
+    sk.forEach((r) => { if (r.quests || /^(luck|quest|quests)$/i.test(r.id)) return; rows.push({ id: r.id, name: r.name, p: r.lever, lv: r.level }); });
+    let pr = ''; try { pr = window.__ccPluginSettings.get('routeGatherRatio') + JSON.stringify(window.__ccPluginSettings.get('routePriorities')); } catch (e) { pr = ''; }
+    const key = cr + '|' + pr + '|' + rows.map((r) => r.id + ':' + r.p + ':' + r.lv).join(',');
+    if (TA && TA.key === key) return TA.out;
+    const valueOf = routeSkillValue('mine', rows);
+    rows.forEach((r) => { r.x = valueOf(r); r.t = 1; });
+    let out = { skill: '__total', credits: cr, changes: [], gain: 0, sig: '' };
+    if (rows.length) {
+      const res = optimise(rows, 25, cr, 1);
+      const changes = rows.map((r, i) => ({ id: r.id, name: r.name, from: r.p, to: res.pos[i] })).filter((e) => e.to !== e.from);
+      const gain = res.r0 > 0 ? (res.r1 / res.r0 - 1) * 100 : 0;
+      if (changes.length && gain >= MIN_GAIN) out = { skill: '__total', credits: cr, changes, gain, sig: sigOf(cr, rows, res.pos) };
+    }
+    TA = { key, out };
+    return out;
+  }
+  // The Slay page depends on the master, the fight loadout and the route, so it is not recomputed headless: the page remembers the verdict of its last look
+  // (credits and whether it had anything to change) and the bell stays quiet about a Slay page that was looked at and had nothing worth changing.
+  const LS_SLAYV = 'cc-lever-slay-verdict';
+  let slayV = null; try { slayV = JSON.parse(localStorage.getItem(LS_SLAYV) || 'null'); } catch (e) { slayV = null; }
+  const slayVerdict = () => slayV;
+  function noteSlay(cr, changes) { const v = { cr, none: !changes }; if (slayV && slayV.cr === v.cr && slayV.none === v.none) return; slayV = v; try { localStorage.setItem(LS_SLAYV, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
   // "Seen": once a skill's page has shown the same advice for a few seconds, the alert about exactly that advice is answered (it returns if credits or advice change).
   let curView = null, viewSince = 0, seen = {};
   try { seen = JSON.parse(localStorage.getItem(LS_SEEN) || '{}') || {}; } catch (e) { seen = {}; }
@@ -563,6 +612,6 @@
     if (window[NS] && window[NS].teardown === teardown) delete window[NS];
     return 'cc lever-advisor torn down';
   }
-  window[NS] = { version: 1, teardown, render, get last() { return lastOut; }, get debug() { return dbg; }, optimise, skillAdvice, skillSeen, sigOf };
+  window[NS] = { version: 1, teardown, render, get last() { return lastOut; }, get debug() { return dbg; }, optimise, skillAdvice, totalAdvice, slayVerdict, skillSeen, sigOf };
   return 'cc lever-advisor loaded';
 })();

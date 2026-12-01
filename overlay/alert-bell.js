@@ -40,8 +40,12 @@
   addCheck({ id: 'Lever', icon: '🎚️', label: 'Unspent lever credits', check: (b) => {
     const s = b.alertState && b.alertState(); if (!s || !s.levers) return [];
     const out = [], min = Math.max(1, Number(setting('alertLeverMin', 25)) || 25);
-    if (s.levers.total >= min) out.push({ key: 'lever-total', text: s.levers.total + ' unspent skill lever credits', sub: 'Open the Skills Customization page: the Lever Advisor shows what to change.', sig: Math.floor(s.levers.total / min), tab: 'skillcustom', dest: 'Skill levers' });
-    if (s.levers.slay >= Math.max(5, Math.floor(min / 5))) out.push({ key: 'lever-slay', text: s.levers.slay + ' unspent slay lever credits', sub: 'Slay mob weights can use them.', sig: s.levers.slay, tab: 'skillcustom', dest: 'Slay levers' });
+    // Only when the Lever Advisor really has changes (the same headless advice as the per-skill alert); looking at the page for a few seconds answers it.
+    const la = window.__ccLeverAdvisor, ta = la && la.totalAdvice ? la.totalAdvice() : undefined;
+    const totalOk = ta === undefined ? true : !!(ta && ta.changes.length && ta.sig && !(la.skillSeen && la.skillSeen('__total') === ta.sig));
+    if (s.levers.total >= min && totalOk) out.push({ key: 'lever-total', text: s.levers.total + ' unspent skill lever credits', sub: ta && ta.changes.length ? 'The Lever Advisor has changes for you (about +' + ta.gain.toFixed(1) + '%). Open the Skills Customization page.' : 'Open the Skills Customization page: the Lever Advisor shows what to change.', sig: ta && ta.sig ? ta.sig : Math.floor(s.levers.total / min), tab: 'skillcustom', dest: 'Skill levers' });
+    const sv = la && la.slayVerdict ? la.slayVerdict() : null, slayQuiet = !!(sv && sv.none && sv.cr === s.levers.slay);   // looked at with these credits and nothing worth changing
+    if (s.levers.slay >= Math.max(5, Math.floor(min / 5)) && !slayQuiet) out.push({ key: 'lever-slay', text: s.levers.slay + ' unspent slay lever credits', sub: 'Slay mob weights can use them.', sig: s.levers.slay, tab: 'skillcustom', dest: 'Slay levers' });
     return out;
   } });
   // One skill's own lever credits (its lever page). Only when the Lever Advisor really has changes for that skill (gain of at least 1 percent), so lots of unspent credits
@@ -59,6 +63,14 @@
       out.push({ key: 'lever-skill-' + sk, text: plural(adv.credits, 'unused ' + nm + ' credit', 'unused ' + nm + ' credits') + ': the Lever Advisor has changes for you', sub: (up.length ? 'Raise ' + up.slice(0, 3).join(', ') + (up.length > 3 ? ' and ' + (up.length - 3) + ' more' : '') + '. ' : '') + (down.length ? 'Lower ' + down.slice(0, 3).join(', ') + (down.length > 3 ? ' and ' + (down.length - 3) + ' more' : '') + '. ' : '') + 'About +' + adv.gain.toFixed(1) + '% XP per hour. Open the ' + nm + ' page of Skills Customization.', sig: adv.sig, tab: 'skillcustom', dest: nm + ' levers' });
     });
     return out;
+  } });
+  // Daily queue tools (Lucky Stamp, Bounty Seal, Master's Writ): one alert while at least one is ready, naming the best queued task for it (overlay/daily-tools.js).
+  // It is answered by using the tool (nothing is ready any more) or by looking at the Daily tools card for a few seconds; a new day, or another tool becoming ready, brings it back.
+  // "Show me" only opens the game's task queue; nothing is applied for you.
+  addCheck({ id: 'DailyTool', icon: '🎫', label: 'Daily tools ready (stamp, seal, writ)', check: () => {
+    const T = window.__ccDailyTools; if (!T || !T.alertInfo) return [];
+    const a = T.alertInfo(); if (!a) return [];
+    return [{ key: 'daily-tools', text: a.text, sub: a.sub, sig: a.sig, tab: 'tasks', dest: 'Task queue' }];
   } });
   addCheck({ id: 'Chest', icon: '🎁', label: 'Unopened chests and lamps', check: (b) => {
     const s = b.alertState && b.alertState(); if (!s) return [];

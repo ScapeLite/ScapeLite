@@ -46,6 +46,16 @@
       if (l) l.warn('Render error in ' + k + (n > 1 ? ' (' + n + ' times since the last note)' : '') + ': ' + ((err && (err.stack || err.message)) || String(err)).slice(0, 600));
     } catch (x) { /* logging must never throw into the UI */ }
   }
+  // memo(key, sigFn, computeFn, maxAgeMs): a value several cards need (the daily tools state ...) is computed once and handed out until its cheap signature changes or it is
+  // older than maxAgeMs, so a card that opens (a hover card on the Info Bar) has it ready and draws it in its first paint. memoDrop(key) forgets it.
+  const memos = new Map();
+  function memo(key, sigFn, computeFn, maxAgeMs) {
+    const t = performance.now(); let sig = null; try { sig = String(sigFn()); } catch (e) { sig = null; }
+    const m = memos.get(key);
+    if (m && sig !== null && m.sig === sig && (!maxAgeMs || t - m.at < maxAgeMs)) return m.v;
+    const v = computeFn(); memos.set(key, { sig, at: t, v }); return v;
+  }
+  const memoDrop = (key) => { if (key == null) memos.clear(); else memos.delete(key); };
   const sources = new Map();   // key -> source
   const factories = carried || new Map(); // card tab -> create(ctx) (the card model builders in overlay/cards/*.js register here)
   const stats = { mutations: 0, relevant: 0, notifies: 0, deferred: 0, polls: 0, follows: 0 };
@@ -197,7 +207,7 @@
     return 'cc card-sync torn down';
   }
   window[NS] = {
-    version: 1, define, has, watch, forwarded, kick, fresh, mayRedraw, following, registerCard, cardFactory, swallow, _factories: factories, cards: () => Array.from(factories.keys()), teardown,
+    version: 1, define, has, watch, forwarded, kick, fresh, mayRedraw, following, registerCard, cardFactory, swallow, memo, memoDrop, _factories: factories, cards: () => Array.from(factories.keys()), teardown,
     // what is watched right now (for the test harness): sources with watchers, whether their observer is attached
     state() { const o = {}; sources.forEach((s, k) => { o[k] = { subs: s.subs.size, observing: !!s.mo, polling: !!s.pollT, root: !!s.root }; }); return { sources: o, stats: Object.assign({}, stats), following: anyFollowing(), pressed: !!pointer.downIn, listening }; },
   };

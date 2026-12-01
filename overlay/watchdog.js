@@ -66,6 +66,17 @@ function supervisorOwnsRecovery(sup, now) {
   return !!(sup.retryAt && sup.retryAt > now);
 }
 
+// A command line that was already verified for the same pid and lock file is reused for CMD_REUSE_MS: reading one starts powershell.exe and asks WMI
+// (about 250 ms of CPU each time), and doing that twice a minute is a regular small hitch for whatever game is running.
+const CMD_REUSE_MS = 10 * 60 * 1000;
+function cachedCommand(cache, name, lock, now) {
+  const c = cache[name];
+  return c && lock && c.pid === lock.pid && c.mtimeMs === lock.mtimeMs && now - c.at < CMD_REUSE_MS ? c.cmd : null;
+}
+function rememberCommand(cache, name, lock, cmd, verdict, now) {
+  if (verdict === 'running' && cmd) cache[name] = { pid: lock.pid, mtimeMs: lock.mtimeMs, cmd, at: now }; else delete cache[name];
+}
+
 // ---- real-service helpers (not used by the tests) ----
 function alivePid(pid) { if (!(pid > 0)) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
 function readLock(file) {
@@ -83,4 +94,4 @@ function readBeat(file) {
   try { const st = fs.statSync(file); const j = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; return { mtimeMs: st.mtimeMs, cdp: !!j.cdp, loopAt: j.loopAt || 0, pid: j.pid || 0 }; } catch (e) { return null; }
 }
 
-module.exports = { HEARTBEAT_FILE, HEARTBEAT_EVERY_MS, HEARTBEAT_MAX_AGE_MS, CHECK_EVERY_MS, STABLE_MS, SLOW_RETRY_MS, retryDelay, retryDecision, afterAttempt, maybeReset, judgeProcess, judgeHeartbeat, supervisorOwnsRecovery, alivePid, readLock, commandLine, beat, readBeat };
+module.exports = { CMD_REUSE_MS, cachedCommand, rememberCommand, HEARTBEAT_FILE, HEARTBEAT_EVERY_MS, HEARTBEAT_MAX_AGE_MS, CHECK_EVERY_MS, STABLE_MS, SLOW_RETRY_MS, retryDelay, retryDecision, afterAttempt, maybeReset, judgeProcess, judgeHeartbeat, supervisorOwnsRecovery, alivePid, readLock, commandLine, beat, readBeat };

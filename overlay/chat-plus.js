@@ -153,6 +153,7 @@
   const style = document.createElement('style'); style.id = 'cc-chat-style';
   style.textContent = `
 #cc-chat .bd{padding:0;gap:0;overflow:hidden}
+#cc-chat.cc-panel{max-width:96vw}
 #cc-chat{--ccc-fs:14px;--ccc-gap:3px;--ccc-bg:var(--cc-bg,#10101a)}
 #cc-chat.show{background:color-mix(in srgb,var(--ccc-bg) var(--ccc-op,96%),transparent)}
 #cc-chat .hd{padding:6px 10px}
@@ -382,7 +383,7 @@
     const select = (k, lab, opts) => { const r = h('label', 'r'); r.appendChild(h('span', null, lab)); const s = h('select'); opts.forEach(([v, t]) => { const o = h('option', null, t); o.value = v; s.appendChild(o); }); s.value = String(cfg[k]); s.addEventListener('change', () => { const raw = s.value; put(k, /^\d+$/.test(raw) ? Number(raw) : raw); applyLook(); render(true); }); r.appendChild(s); sb.appendChild(r); };
     const text = (k, lab, ph) => { const r = h('label', 'r'); r.appendChild(h('span', null, lab)); const t = h('input', null, null, { type: 'text', placeholder: ph }); t.value = cfg[k] || ''; t.addEventListener('input', () => { put(k, t.value); render(false); }); r.appendChild(t); sb.appendChild(r); };
     sec('Size and look');
-    slider('width', 'Width', 300, 1000, 10, ' px', () => { el.style.width = cfg.width + 'px'; });
+    slider('width', 'Width', 300, 2400, 10, ' px', () => { el.style.width = cfg.width + 'px'; });
     slider('font', 'Text size', 10, 22, 1, ' px');
     select('space', 'Line spacing', [['compact', 'Tight'], ['normal', 'Normal'], ['roomy', 'Airy']]);
     slider('opacity', 'Background', 40, 100, 2, '%');

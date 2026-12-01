@@ -65,3 +65,17 @@ The game (and its windows) sits in its own stacking context at the bottom of the
 | Game tooltips | 99999 | game's own |
 | Menus, tips, toasts, modal, drag ghosts | `--cc-z-menu/tip/toast/modal` (2147482600+) | always above everything |
 | Bug report | 2147483100 | above windows by design |
+
+## Full-size game windows (any screen shape)
+
+The game draws every big window (Bank, Crafting, Skills, Quests, Settings ...) as one fixed 1920 x 1080 box, in its own layout pixels, centred in a full-screen overlay, and zooms the whole UI by `min(width / 1920, height / 1080)`. On a screen that is not 16:9 the overlay is therefore bigger than the box in one direction: a tall or square window leaves empty bands above and below it, an ultrawide one leaves bands at the sides.
+
+`overlay/modal-resize.js` fixes that for the windows that are shown fullscreen (a window the player has made movable keeps its own size). `fitModal()` (a pure function between `//#core-begin` and `//#core-end`, tested by `scripts/test-modal-fit.js`) takes the overlay's layout size and returns the size the box should have:
+
+* it only ever GROWS the game's box (never below 1920 x 1080 where the screen has room for it), so a 16:9 screen is unchanged;
+* an optional margin (Settings > Panel Mod > Full-Size Windows: Margin, default 0, layout px) is kept on the sides that have room to spare;
+* a maximum width (default 2800 layout px, 0 = no limit) keeps a 32:9 screen from stretching a window absurdly; the window stays centred.
+
+The size is written as a `width` / `height` CSS rule on `.modal-container` (display-only, nothing is moved or clicked) and recomputed by a `ResizeObserver` on the overlay in the same frame as a resize. The game's own zoom stays, so the inner layout gets more room and reflows. The natural size used by the window maths (snap threshold, size presets) is only measured while the game's own box is showing, so the fill never feeds back into it.
+
+Switches: Settings > Panel Mod > *Full-Size Windows (Any Screen Shape)* (on by default), and per window with a right-click on the window's own header: *Fill the whole screen* (remembered in `cc-modal-fill`, per PC).

@@ -353,7 +353,11 @@ body.cc-themed #cc-route-panel .rt-grip:hover{border-color:rgba(255,255,255,.7) 
     mult: (id) => mOf(id),
     setMult: (id, v) => { if (!v) delete mult[id]; else mult[id] = Math.max(0.5, Math.min(2, v)); saveMult(); apply(last); },
     resizable: (id) => RESIZABLE.includes(id),
-    setSize: (id, w, h) => { const el = document.getElementById(id); if (!el) return; applySize(el, w, h); try { if (w >= 100 && h >= 90) localStorage.setItem(LS_SIZE(id), JSON.stringify({ w: Math.round(w), h: Math.round(h) })); } catch (e) {} },
+    // The CSS scale a panel of ScapeLite gets (what apply() sets): the hover card of a module takes the same scale as the module's pinned panel, so both are the same size on screen.
+    scaleOf: (id) => { const g = Math.max(0.5, Math.min(2, (Number(setting('uiScalePct', 100)) || 100) / 100)); let s = last * g * mOf(id); if (mult[id] === undefined) s = Math.max(s, 0.75); return Math.abs(s - 1) < 0.001 ? 1 : s; },
+    // The size the user gave a panel ({ w, h } in layout pixels) or null. Shared by the pinned panel and the hover card of the same module.
+    sizeOf: (id) => { try { const sz = JSON.parse(localStorage.getItem(LS_SIZE(id)) || 'null'); return sz && sz.w >= 100 && sz.h >= 90 ? sz : null; } catch (e) { return null; } },
+    setSize: (id, w, h) => { const el = document.getElementById(id); if (el) applySize(el, w, h); try { if (w >= 100 && h >= 90) localStorage.setItem(LS_SIZE(id), JSON.stringify({ w: Math.round(w), h: Math.round(h) })); } catch (e) {} },
     clearSize: (id) => { const el = document.getElementById(id); if (el) { el.style.width = ''; el.style.height = ''; el.style.maxHeight = ''; el.classList.remove('cc-sized'); } try { localStorage.removeItem(LS_SIZE(id)); } catch (e) {} },
   };
   document.querySelectorAll('[data-cc-panel]').forEach((e) => window.__ccUIReg(e.id, { title: (e.querySelector('.hd b') || {}).textContent, resizable: e.dataset.ccResizable === '1', anchored: true }));   // panels that were built before this loaded

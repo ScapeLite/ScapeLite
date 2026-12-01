@@ -1206,7 +1206,9 @@
       if (c.chosenSkill) chips.push([c.chosenSkill, c.chosen]);
       chips.push(['life', c.life], [c.secSkill, c.sec]);
       const shown = chips.filter(([, v]) => v > 0);
-      const note = (current ? c.kills + ' kills left \u00b7 ' : c.kills + ' kills \u00b7 ') + cap1(c.toggle) + ' XP' + (c.auto ? ' \u00b7 auto loadout' : '');
+      // an Extender / Reducer worn in the fight loadout: the kills fought differ from the kills the task counts (the numbers above already include it)
+      const sp = c.special, spNote = sp ? ' \u00b7 includes ' + String(sp.name || 'special').replace(/^\[[^\]]*\]\s*/, '') + ': ' + Math.round(sp.chance * 100) + '% of kills ' + (sp.effect === 'slay_skip' ? 'do not count' : 'count twice') + ', so ~' + Math.round(c.kills) + ' kills for ' + Math.round(c.killsCounted) : '';
+      const note = (current ? Math.round(c.kills) + ' kills left \u00b7 ' : Math.round(c.kills) + ' kills \u00b7 ') + cap1(c.toggle) + ' XP' + (c.auto ? ' \u00b7 auto loadout' : '') + spNote;
       const head = '~' + fmtXp1(c.total) + ' xp|' + (tsec > 0 ? fmtDur1(tsec) + '|' + fmtXp1(c.total / tsec * 3600) + '/hr' : '');
       const key = head + '|' + shown.map(([k, v]) => k + fmtXp1(v)).join(',') + '|' + note;
       if (!box) { box = document.createElement('div'); box.className = 'tt-line cc-hover-slayxp'; tooltip.appendChild(box); }
