@@ -1,0 +1,76 @@
+{
+  "manifest_version": 3,
+  "name": "ScapeLite for Scapewatch",
+  "description": "ScapeLite overlay (Info Bars, task queue, advisors, compact windows) for Scapewatch: Idle MMO in a normal browser tab. Display only.",
+  "version": "0.0.0",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "64": "icons/64.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "ScapeLite",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "debugger",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://play.scapewatch.com/*",
+    "https://alt.play.scapewatch.com/*",
+    "https://discord.com/api/webhooks/*",
+    "https://discordapp.com/api/webhooks/*",
+    "https://canary.discord.com/api/webhooks/*",
+    "https://ptb.discord.com/api/webhooks/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://play.scapewatch.com/*",
+        "https://alt.play.scapewatch.com/*"
+      ],
+      "js": [
+        "isolated.js"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "https://play.scapewatch.com/*",
+        "https://alt.play.scapewatch.com/*"
+      ],
+      "js": [
+        "main-early.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://play.scapewatch.com/*",
+        "https://alt.play.scapewatch.com/*"
+      ],
+      "js": [
+        "main-plugins.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}

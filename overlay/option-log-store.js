@@ -7,7 +7,7 @@
 const fs = require('fs');
 const { writeJsonAtomic, readJsonRecover } = require('./safe-json');
 
-const SCHEMA = 1, DEFAULT_CAP = 2500, DEDUPE_WINDOW = 400;
+const SCHEMA = 1, DEFAULT_CAP = 5000, DEDUPE_WINDOW = 400;
 
 function createStore(file, opts) {
   const cap = (opts && opts.cap) || DEFAULT_CAP;

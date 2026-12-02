@@ -173,6 +173,9 @@
     const cm = chosenMaster(); if (!cm) return null;
     const rows = [];
     const hunt = b.huntInfo ? b.huntInfo() : null, pool = new Set(cm.m.ids), rk = b.mobRisk ? b.mobRisk() : null, heal = rk && rk.food ? rk.food.heal : 12;
+    // slay really takes and pays more than the model says (task-log.js slayK, measured over your own finished tasks, 2026-12: time x1.31, XP x1.49 = XP an hour x1.14), so the
+    // mobs are compared with the skills on the real time and XP; 1 when the correction is off or not measurable yet
+    const kc = (() => { try { const k = window.__ccTaskLog && window.__ccTaskLog.slayK ? window.__ccTaskLog.slayK() : null; return k && !k.off && k.t > 0 && k.x > 0 ? k : { t: 1, x: 1 }; } catch (e) { return { t: 1, x: 1 }; } })();
     T.querySelectorAll('#activities-column .activity-row').forEach((r) => {
       const id = r.dataset.actId, w = r.querySelector('.ctrl-btn[data-type="weight"][data-dir="1"]'), wm = r.querySelector('.ctrl-btn[data-type="weight"][data-dir="-1"]');
       const info = mv[id];
@@ -184,11 +187,11 @@
       const qr = (r.querySelector('.activity-qty-range') || { textContent: '' }).textContent.match(/(d+)D+(d+)/);
       const kills0 = qr ? (+qr[1] + +qr[2]) / 2 : 70;
       const kills = b.slayKills ? b.slayKills(kills0) : kills0;   // an Extender / Reducer worn in the fight loadout changes the kills a task really takes (XP, time and drops scale with them)
-      const sec = info.sec * kills;
+      const sec = info.sec * kills * kc.t;
       const qb = r.querySelector('.ctrl-btn[data-type="qty"][data-dir="1"]'), qpp = qb && pFrom(qb.dataset.tipAction);
       const risk = rk && rk.mobs[id] || null, tier = easyTier(risk, heal), hi = hunt && hunt[id] || null, pB = pAny(hi && hi.boost), pC = pAny(hi && hi.coll);
-      rows.push({ id, qplus: qb || null, q0: qpp ? qpp.from : 0, name: info.name || (r.querySelector('.activity-name') || { textContent: id }).textContent, p: pp.from, plus: w, minus: wm, xp: info.xpKill * kills, cxp: (info.combatXp || 0) * kills, sec, boost: info.boost, coll: info.collMissing,
-        risk, tier, kills, node: hi && hi.node, pB, pC, pDrop: route === 'coll' ? pC : pB, dropNames: hi ? (route === 'coll' ? hi.coll : hi.boost).map((d) => d.name) : [], perKill: info.combatXp || 0, fightSec: info.fightSec || 0, respSec: info.respSec || 0 });
+      rows.push({ id, qplus: qb || null, q0: qpp ? qpp.from : 0, name: info.name || (r.querySelector('.activity-name') || { textContent: id }).textContent, p: pp.from, plus: w, minus: wm, xp: info.xpKill * kills * kc.x, cxp: (info.combatXp || 0) * kills * kc.x, sec, boost: info.boost, coll: info.collMissing,
+        risk, tier, kills, node: hi && hi.node, pB, pC, pDrop: route === 'coll' ? pC : pB, dropNames: hi ? (route === 'coll' ? hi.coll : hi.boost).map((d) => d.name) : [], perKill: info.combatXp || 0, fightSec: (info.fightSec || 0) * kc.t, respSec: (info.respSec || 0) * kc.t });
     });
     const f = routeMobFactor(route);
     rows.forEach((r) => { r.x = (route === 'easy' ? r.cxp : r.xp) * f(r); r.t = r.sec; });

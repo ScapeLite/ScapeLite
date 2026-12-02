@@ -211,9 +211,23 @@
     var avg = (1 - cc) * (sN / n) + cc * (sC / n);
     return { dps: avg * hc.chance / interval, hit: hc.chance, minHit: minF, maxHit: rawMax, critChance: cc, interval: interval };
   }
+  // Vigor: every action takes about 0.82 s longer than the dashboard's time (95 logged Vigor tasks, eight activities, 0.71 to 0.85 s each: a constant per action, not a share,
+  // so a short action is hit hardest). The XP is right; only the time was short, which made Vigor look about 14% better per hour than it is. Setting vigorActionOverheadS (0 = the game's own number).
+  function vigorOverheadS() {
+    var v = 0.82; try { var s = window.__ccPluginSettings && window.__ccPluginSettings.get('vigorActionOverheadS'); if (typeof s === 'number' && isFinite(s)) v = s; } catch (e) { /* default */ }
+    return Math.max(0, Math.min(5, v));
+  }
   function projOpt(o, isHead) {
     var t = o.task || {};
     var p = D._projectOpt(o, isHead) || {};
+    var dash0 = p.timeSec;
+    try {
+      var vo = o.kind !== 'slay' && t.skill === 'vigor' && p.timeSec > 0 ? vigorOverheadS() : 0;
+      if (vo > 0) {
+        var vn = isHead ? Math.max(0, (t.quantity || 0) - (t.progress || 0)) : (t.quantity || 0), nt = p.timeSec + vn * vo;
+        if (vn > 0) p = Object.assign({}, p, { timeSec: nt, xpHr: p.xpHr * p.timeSec / nt });
+      }
+    } catch (e) { /* keep the game's number */ }
     var node = null;
     try { node = D._optNode(o); } catch (e) {}
     var mob = o.kind === 'slay' ? t.taskId : null;
@@ -244,7 +258,7 @@
     } catch (e) { xpFinal = rawXp; xpHrFinal = p.xpHr * lm; }
     // Slay: the dashboard's kill time is 60% too long (real acting time / dashboard 0.62, / this model 1.00 on 14 logged tasks) and it counts only the Slay skill's XP;
     // combatInfo uses the loadout the fight really uses, and pays every skill the fight trains. The dashboard's numbers stay as dashTimeSec / rawXp.
-    var cmb = (function () { try { return combatInfo(o, isHead, p); } catch (e) { return null; } })(), dashTime = p.timeSec;
+    var cmb = (function () { try { return combatInfo(o, isHead, p); } catch (e) { return null; } })(), dashTime = dash0;
     if (o.kind === 'slay' && cmb && isFinite(cmb.timeSec) && cmb.timeSec > 0 && isFinite(cmb.total)) { p = { success: p.success, timeSec: cmb.timeSec, totalXp: p.totalXp, xpHr: p.xpHr, name: p.name }; xpFinal = cmb.total; xpHrFinal = cmb.total / cmb.timeSec * 3600; }
     return {
       kind: o.kind, ui: o.kind === 'slay' ? slayUi(t) : null, skill: t.skill || 'slay', act: t.activityId || t.taskId, node: node, dashTimeSec: dashTime,
@@ -926,6 +940,49 @@
         var stamp = false; try { stamp = !!G.needsSkillingStamp(act); } catch (e2) {}
         return { x: p.totalXp, t: p.timeSec, xpHr: p.totalXp / p.timeSec * 3600, name: p.name, newCollection: stamp };
       } catch (err) { return null; }
+    },
+    // ---- Reroll advice (read only): what a freshly rolled queue row could be. Nothing in the game is changed or asked to change.
+    // hypo(kind, skill, id, qty): the same projection a queued option gets (time, XP per skill, with the skill's bonus), for a task that is NOT queued:
+    // kind 'skill' (skill, id = activity) or 'slay' (id = mob). Built from a real queued option of that kind as a template; null when the game cannot say.
+    hypo: function (kind, skill, id, qty) {
+      try {
+        var tpl = null, tq = G.taskQueue || [];
+        for (var i = 0; i < tq.length && !tpl; i++) (tq[i].options || []).forEach(function (o) { if (!tpl && o && o.kind === kind && o.task) tpl = o; });
+        if (!tpl) return null;
+        var t = Object.assign({}, tpl.task);
+        if (kind === 'slay') { t.taskId = id; t.killTarget = qty; t.quantity = qty; t.killCount = 0; } else { t.skill = skill; t.activityId = id; t.quantity = qty; t.progress = 0; }
+        t.lucky = false; t.stamped = false; t.bounty = false; t.written = false;
+        var o = Object.assign({}, tpl, { task: t }), p = projOpt(o, false);
+        if (!p || !(p.timeSec > 0) || !isFinite(p.totalXp)) return null;
+        var sk = {};
+        if (p.combat) { var cb = p.combat, add = function (k, v) { if (k && v > 0) sk[k] = (sk[k] || 0) + v; }; add('slay', cb.slay); add('spirit', cb.spirit); add(cb.chosenSkill, cb.chosen); add('life', cb.life); add(cb.secSkill, cb.sec); }
+        else sk[skill] = p.totalXp;
+        return { t: p.timeSec, sk: sk, luck: p.combat ? (p.combat.slay || 0) + (p.combat.chosen || 0) : p.totalXp, qty: qty };   // luck: the XP a lucky version also pays as Luck XP
+      } catch (e) { return null; }
+    },
+    // rollModel(): how the game fills a new queue row, with the game's own odds (see oddsSkills / oddsTiers / oddsSlay): the shares of the skills and of their activities,
+    // each activity's quantity (a roll picks uniformly between half and one and a half times `base`), the lucky chances, the slay pool of the chosen master, and the credits.
+    // Quests have their own share (`quests`, in percent) that is not modelled per task. Read only.
+    rollModel: function () {
+      try {
+        if (!S || !G) return null;
+        var sk = bridge.oddsSkills() || [], skills = [], quests = 0, wa = (S.weights && S.weights.activities) || {};
+        sk.forEach(function (r) {
+          if (r.quests) { quests = r.pct || 0; return; }
+          if (!(r.pct > 0)) return;
+          var tiers = bridge.oddsTiers(r.id) || [], acts = [], base = {};
+          ((S.activitiesData && S.activitiesData[r.id] && S.activitiesData[r.id].activities) || []).forEach(function (a) { base[a.id] = a; });
+          tiers.forEach(function (a) {
+            if (!a.open || !(a.pct > 0)) return; var b0 = base[a.id], ql = ((wa[r.id] || {})[a.id] || {}).quantity || 0;
+            acts.push({ id: a.id, name: a.name, pct: a.pct, base: b0 ? Math.max(10, b0.baseQty + 10 * ql) : 100 });
+          });
+          if (acts.length) skills.push({ id: r.id, name: r.name, pct: r.pct, lucky: r.lucky || 0, acts: acts });
+        });
+        var os = null; try { os = bridge.oddsSlay(); } catch (e2) { os = null; }
+        var qc = bridge.queueCtl() || {};
+        return { skills: skills, quests: quests, slay: os ? { master: os.master, mobs: (os.mobs || []).filter(function (m) { return m.open && m.pct > 0; }).map(function (m) { return { id: m.id, name: m.name, pct: m.pct }; }) } : { mobs: [] },
+          credits: qc.credits || 0, lane: qc.lane || 'skills', costSkill: qc.costSkill || 5, costSlay: qc.costSlay || 10 };
+      } catch (e) { return null; }
     },
     _unlocks: function (ids) { try { var u = G.unlocks || {}, o = { buckets: Object.keys(u) }; ids.forEach(function (id) { o[id] = Object.keys(u).filter(function (b) { return u[b] && typeof u[b] === 'object' && u[b][id]; }); o[id + '_coll'] = G.isCollectionLogged('dire_mushroom', id); }); return o; } catch (e) { return String(e); } },
     slayMaster: function () { try { return { master: G.queueMaster || null }; } catch (e) { return null; } },

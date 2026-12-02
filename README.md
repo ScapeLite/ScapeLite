@@ -36,6 +36,10 @@ npm start                # starts the supervisor + dashboard
 Then add `--remote-debugging-port=9222 --remote-allow-origins=http://localhost:9222,http://127.0.0.1:9222` to Scapewatch's Steam launch options and start the game.
 **Full, step-by-step guide: [docs/INSTALL.md](docs/INSTALL.md).**
 
+## Browser extension (Edge / Chrome)
+
+Every release also has `ScapeLite-Extension-<version>.zip`: unzip it, open `edge://extensions` (or `chrome://extensions`), turn on Developer mode, **Load unpacked**, pick the folder, and open play.scapewatch.com. Same panels, no app. The Discord features run in the extension too (off until you set a webhook and a posting role). From source: `npm run ext:build` / `npm run ext:pack`. See [extension/README.md](extension/README.md).
+
 ## The plugin marketplace
 
 Open **http://scapelite.localhost/marketplace** (or *Plugins ▸* on the dashboard; `http://localhost:7777` also works).

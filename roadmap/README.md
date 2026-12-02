@@ -3,6 +3,7 @@
 One place for what is done, what is in progress and what is only an idea, per area of the project. Local project management only: it never touches the game, and it is not shipped in the installer.
 
 - **Page:** `http://localhost:7777/roadmap` (served by the dashboard; link in the dashboard header). Without the dashboard: `npm run roadmap-server`, then `http://localhost:7791/roadmap`.
+- **Live project dashboard:** `npm run dashboard`, then `http://localhost:7791/project` (progress, running work, release state, tests, documents, charts; updates by itself). See `docs/DASHBOARD.md`; report running work with `npm run status`.
 - **Data:** `roadmap/roadmap.json` (committed, human readable, stable ids such as `feat-012`). The page, the CLI and the API all use the same store (`roadmap/store.js`).
 - **Restart note:** the dashboard is served by the supervisor, so after pulling this tool restart the supervisor once to mount `/roadmap`.
 

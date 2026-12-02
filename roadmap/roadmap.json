@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "rev": 215,
-  "updated": "2026-11-10T11:28:41.065Z",
+  "rev": 266,
+  "updated": "2026-12-02T13:45:16.254Z",
   "title": "ScapeLite roadmap",
   "note": "Edit with the page (/roadmap), the CLI (npm run roadmap) or by hand. Order of items inside a list is the order here. See roadmap/README.md.",
   "areas": [
@@ -75,12 +75,12 @@
     }
   ],
   "counters": {
-    "feat": 167,
+    "feat": 174,
     "web": 9,
     "repo": 50,
-    "lab": 10,
-    "log": 18,
-    "adv": 39
+    "lab": 12,
+    "log": 23,
+    "adv": 64
   },
   "items": [
     {
@@ -6410,6 +6410,743 @@
       "source": "subagent: route advisor redesign",
       "created": "2026-11-10",
       "updated": "2026-11-10",
+      "done": "",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "feat-168",
+      "title": "Browser extension (Chrome/Edge): built, unpacked install, personal use",
+      "notes": "extension/build.js reads the watcher plugin table; chrome.debugger installs the game bridge; npm run test:extension",
+      "area": "feat",
+      "status": "done",
+      "priority": "P2",
+      "effort": "L",
+      "tags": [
+        "extension"
+      ],
+      "source": "subagent: extension",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "2026-12-02",
+      "links": [
+        "extension/README.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "feat-169",
+      "title": "Extension: verify the game bridge with a signed-in character (Steam sign-in)",
+      "notes": "Bridge attaches on the sign-in screen but ok() is false until a character exists; confirm it turns ok after sign-in and that the 5 minute retry is enough.",
+      "area": "feat",
+      "status": "idea",
+      "priority": "P2",
+      "effort": "S",
+      "tags": [
+        "extension"
+      ],
+      "source": "subagent: extension",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "feat-170",
+      "title": "Extension: Discord relay / digest from a service worker",
+      "notes": "Needs the chat collector, webhook storage in chrome.storage and the relay-core logic ported to a worker; the watcher stays the host for the app.",
+      "area": "feat",
+      "status": "done",
+      "priority": "P3",
+      "effort": "L",
+      "tags": [
+        "extension"
+      ],
+      "source": "subagent: extension",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "2026-12-02",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "feat-171",
+      "title": "Extension: release asset (zip of dist) and a one-line update check",
+      "notes": "",
+      "area": "feat",
+      "status": "done",
+      "priority": "P3",
+      "effort": "S",
+      "tags": [
+        "extension"
+      ],
+      "source": "subagent: extension",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "2026-12-02",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "feat-172",
+      "title": "Queue runway and idle watch: how long the queue lasts, warn before it runs dry, log idle stretches",
+      "notes": "39% of the wall clock is gaps over 1 h (28 gaps, 403 h, median 13 h); 14 of them with ScapeLite running (~147 h); the queue held 1.6 h. Display and alert only. Related: feat-081.",
+      "area": "feat",
+      "status": "idea",
+      "priority": "P1",
+      "effort": "M",
+      "tags": [
+        "queue",
+        "alerts",
+        "info-bar"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "log-019",
+      "title": "Data health and model-check page: measured against predicted per area, row counts, quality problems",
+      "notes": "Would have shown Q1 (45% wrong predictions in the task log) and the slay correction stacking at once.",
+      "area": "log",
+      "status": "idea",
+      "priority": "P1",
+      "effort": "M",
+      "tags": [
+        "data",
+        "model"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "log-020",
+      "title": "Task log: fix the stored prediction (previous task's tail), done=qty, manual-activity flag, stall seconds, pred.walk/pred.sk/pred.ext, drop banking",
+      "notes": "Q1 to Q8 and R7 in the analysis. 634 of 1,413 back-to-back rows carry the previous task's last item as prediction; summary() is wrong until filtered.\nDone: prediction taken only when the head is this task (retry 8 ticks, else pred:null), done=qty, manual flag, pred.walk/steps/sk/ext, schema 3, summary() ignores untrusted rows. Not done: stall seconds, banking field.",
+      "area": "log",
+      "status": "done",
+      "priority": "P1",
+      "effort": "M",
+      "tags": [
+        "task-log",
+        "bug"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "2026-12-02",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-040",
+      "title": "Slay correction stacks with the Extender/Reducer model since 2026-12-01: tag rows with pred.ext and learn only from tagged rows",
+      "notes": "R1: queue slay ETAs likely ~1.3x too long until ~8 new clean slay tasks are logged. Fallback 1.0 while the special is on and fewer than 5 tagged rows exist.",
+      "area": "adv",
+      "status": "done",
+      "priority": "P1",
+      "effort": "S",
+      "tags": [
+        "slay",
+        "model",
+        "bug"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "2026-12-02",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-041",
+      "title": "Vigor actions take ~0.82 s longer than the model: add a per-action overhead for Vigor",
+      "notes": "R2: 95 tasks, eight activities, +0.71 to +0.85 s per action, +16% per task; flat, not a percentage. Check for game tick rounding first.",
+      "area": "adv",
+      "status": "done",
+      "priority": "P2",
+      "effort": "S",
+      "tags": [
+        "model",
+        "vigor"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "2026-12-02",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-042",
+      "title": "Apply the measured slay factors (time x1.31, rate x1.14) in the Route Advisor and the Lever Advisor slay page",
+      "notes": "R3: only the queue is corrected today; slay is under-valued ~14% per hour in every slay-against-skilling comparison.\nApplied through task-log slayK (time and XP factors) in the Route Advisor input, the running task, the reroll candidates and the Lever Advisor slay page. With an Extender/Reducer worn the factors are 1.00 until 5 tagged tasks are measured; the old 1.31/1.49 mostly was the Extender (see adv-040).",
+      "area": "adv",
+      "status": "done",
+      "priority": "P2",
+      "effort": "M",
+      "tags": [
+        "slay",
+        "route-advisor",
+        "lever-advisor"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "2026-12-02",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-043",
+      "title": "Skill-lever base looks like 1.21, not 1.25: store the lever snapshot per option set, re-fit after 4,000 draws, then make the base a setting",
+      "notes": "R4/R8: fit 1.21 (95% 1.195 to 1.23) on 2,329 draws, same in both halves; lever history missing, so not changed yet. Also raise the option log cap from 2,500 to 5,000 sets.\nStarted: every option set now stores all skill levers (lvs) and the option log cap is 5,000 sets. Left: re-fit the base after about 4,000 draws with lvs, then make it a setting. The base stays 1.25.",
+      "area": "adv",
+      "status": "doing",
+      "priority": "P3",
+      "effort": "S",
+      "tags": [
+        "model",
+        "lever-advisor",
+        "option-log"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-044",
+      "title": "Walking reduction advisor with measured saving (worst: Mine 39%, Invoke 34%, Fish 33%, Forage 32% walking)",
+      "notes": "Walking is 26.7% of skilling time; halving it is worth ~15% XP/h. Extends adv-035 with the per-skill numbers.\nBuilt as the Walking Advisor panel (overlay/walk-advisor.js): measured walking per skill, hop lengths from the game's own distances, crystal tier savings, Perfect crystal supply and verdict. See docs/DATA-PANELS.md. Needs live use with Slay 99 to judge.",
+      "area": "adv",
+      "status": "doing",
+      "priority": "P2",
+      "effort": "M",
+      "tags": [
+        "walking",
+        "levers",
+        "diary"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "feat-173",
+      "title": "Alert quality: collapse repeats (45% of alerts), minimum rarity for gem alerts, remember seen alerts across restarts",
+      "notes": "462 alert rows for 259 distinct events; 75 gem alerts of 366 Rare.",
+      "area": "feat",
+      "status": "done",
+      "priority": "P2",
+      "effort": "S",
+      "tags": [
+        "alerts"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "2026-12-02",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-045",
+      "title": "Task-scoped XP ledger: real XP/h per skill and activity from your own clean tasks, manual crafting and Alms shown apart",
+      "notes": "Plain averages are ~3x wrong because manual actions during a task are added to it (Q4); clean per-skill table is in section 3.6.\nBuilt as the XP Ledger panel (overlay/xp-ledger.js): task XP vs by-hand XP, Alms and Luck apart, stalled tasks excluded, per skill and per day. See docs/DATA-PANELS.md.",
+      "area": "adv",
+      "status": "doing",
+      "priority": "P2",
+      "effort": "M",
+      "tags": [
+        "xp",
+        "task-log"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "log-021",
+      "title": "Wire the notable-drop log and fill the Fortress run summary (drops/rewards are 0 on all 44 runs; Drops_* has 0 rows)",
+      "notes": "",
+      "area": "log",
+      "status": "idea",
+      "priority": "P3",
+      "effort": "S",
+      "tags": [
+        "drops",
+        "fortress",
+        "bug"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "log-022",
+      "title": "scripts/analyze-task-log.js: repeatable version of the December data analysis with the quality rules built in",
+      "notes": "",
+      "area": "log",
+      "status": "idea",
+      "priority": "P3",
+      "effort": "S",
+      "tags": [
+        "data",
+        "tooling"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-046",
+      "title": "Lever history: snapshot the levers per day and per change so before/after XP per hour and walking can be compared",
+      "notes": "First part: the option log stores every skill's lever per option set (lvs, 2026-12-02). A per-day / per-change snapshot and the before/after comparison are still open.",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P3",
+      "effort": "M",
+      "tags": [
+        "levers",
+        "logging"
+      ],
+      "source": "subagent: data analysis 2026-12 (docs/DATA-ANALYSIS-2026-12.md)",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/DATA-ANALYSIS-2026-12.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-047",
+      "title": "Reroll advice in the Route Advisor: per queued row, is a reroll worth its credits (percentile among new rows, expected gain, credit budget, verdict)",
+      "notes": "overlay/reroll-advice.js (model), Route Advisor section + queue-row marker, bridge readers rollModel/hypo, scripts/reroll-validate.js checks the model against the Task Option Log. Advice only.",
+      "area": "adv",
+      "status": "done",
+      "priority": "P2",
+      "effort": "M",
+      "tags": [
+        "route-advisor",
+        "rerolls"
+      ],
+      "source": "claude",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "2026-12-02",
+      "links": [
+        "docs/ROUTE-ADVISOR-MODEL.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-048",
+      "title": "Reroll advice: alert (bell/Pushover) when a row is worth a reroll, with the gain",
+      "notes": "",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P3",
+      "effort": "S",
+      "tags": [
+        "rerolls"
+      ],
+      "source": "subagent: reroll advice",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-049",
+      "title": "Reroll advice: model the quest share of the roll (about 6% of new rows are quest steps) and the Slay master's other mobs",
+      "notes": "",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P3",
+      "effort": "M",
+      "tags": [
+        "rerolls",
+        "model"
+      ],
+      "source": "subagent: reroll advice",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-051",
+      "title": "Reroll advice: let the player set how fast the credit stock may be spent (now 48 hours) and a cap for how worth-it a reroll must be",
+      "notes": "",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P3",
+      "effort": "S",
+      "tags": [
+        "rerolls",
+        "settings"
+      ],
+      "source": "subagent: reroll advice",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-052",
+      "title": "Reroll advice: advice for the running task (Skip) and for the options of the NEW TASKS row",
+      "notes": "",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P3",
+      "effort": "S",
+      "tags": [
+        "rerolls"
+      ],
+      "source": "subagent: reroll advice",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-053",
+      "title": "Reroll advice: show the chance of a Lucky task per reroll (about 10% for two skilling options) as its own line, since most of the gain under high Luck weights comes from it",
+      "notes": "",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P3",
+      "effort": "S",
+      "tags": [
+        "rerolls"
+      ],
+      "source": "subagent: reroll advice",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-054",
+      "title": "Whole-account optimizer: rate function + marginal-value unlock ranking",
+      "notes": "Build r_s(state) from docs/FACTOR-REGISTRY.md formulas, validate against bonusOf()/speed() within 1%, rank unlock chases by net hours saved, beam search over progression orders.",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P1",
+      "effort": "L",
+      "tags": [
+        "factors"
+      ],
+      "source": "subagent: factor registry 2026-12-02",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/FACTOR-REGISTRY.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-055",
+      "title": "Collector: read per-group collection-log totals via bridge",
+      "notes": "Chest/quest/task-completion group totals are not derivable offline (829 of 2368 entries ungrouped); also confirm linear scaling per stat.",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P2",
+      "effort": "S",
+      "tags": [
+        "factors"
+      ],
+      "source": "subagent: factor registry 2026-12-02",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/FACTOR-REGISTRY.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-056",
+      "title": "Potion activation test + value-for-cost model",
+      "notes": "Controlled activation to learn the mechanism; price Brew inputs from activities/brew.json against benefit; see data gaps in FACTOR-REGISTRY.",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P2",
+      "effort": "M",
+      "tags": [
+        "factors"
+      ],
+      "source": "subagent: factor registry 2026-12-02",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/FACTOR-REGISTRY.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-057",
+      "title": "Fortress wave survival vs food/potion supply model",
+      "notes": "Tests the Fishing+Cooking -> deeper waves -> rewards hypothesis; needs logged wave-reached vs food tier.",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P2",
+      "effort": "L",
+      "tags": [
+        "factors"
+      ],
+      "source": "subagent: factor registry 2026-12-02",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/FACTOR-REGISTRY.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-058",
+      "title": "Fortress per-wave rare-drop EV table",
+      "notes": "GAUNTLET_RARE_* constants known; wave-band mapping and EV per unlock needed for time-to-unlock cost.",
+      "area": "adv",
+      "status": "idea",
+      "priority": "P2",
+      "effort": "M",
+      "tags": [
+        "factors"
+      ],
+      "source": "subagent: factor registry 2026-12-02",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [
+        "docs/FACTOR-REGISTRY.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "feat-174",
+      "title": "Alerts: hold an alert for ~45 s after it vanishes (hysteresis for non-event alerts), per-kind cooldowns",
+      "notes": "",
+      "area": "feat",
+      "status": "idea",
+      "priority": "P2",
+      "effort": "S",
+      "tags": [
+        "alerts"
+      ],
+      "source": "subagent: alert quality",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "adv-059",
+      "title": "Model Check panel: measured vs predicted per area with a trust verdict",
+      "notes": "overlay/model-check.js, docs/DATA-PANELS.md. Walking and drops cards fill in once schema 3 rows (pred.walk) and a drop log exist.",
+      "area": "adv",
+      "status": "doing",
+      "priority": "P2",
+      "effort": "M",
+      "tags": [
+        "model",
+        "logging"
+      ],
+      "source": "user request via data analysis",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "",
+      "links": [],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "lab-011",
+      "title": "Live project dashboard (progress, work feed, health, library, data charts), docs/DASHBOARD.md",
+      "notes": "",
+      "area": "lab",
+      "status": "done",
+      "priority": "P2",
+      "effort": "M",
+      "tags": [
+        "dashboard"
+      ],
+      "source": "user request",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
+      "done": "2026-12-02",
+      "links": [
+        "roadmap/project.js",
+        "docs/DASHBOARD.md"
+      ],
+      "public": false,
+      "milestone": "",
+      "summary": "",
+      "reason": ""
+    },
+    {
+      "id": "lab-012",
+      "title": "Mount the live project dashboard in the supervisor dashboard (port 7777) so it needs no second server",
+      "notes": "",
+      "area": "lab",
+      "status": "idea",
+      "priority": "P3",
+      "effort": "S",
+      "tags": [
+        "dashboard"
+      ],
+      "source": "subagent: dashboard",
+      "created": "2026-12-02",
+      "updated": "2026-12-02",
       "done": "",
       "links": [],
       "public": false,

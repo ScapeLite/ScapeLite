@@ -1,0 +1,4887 @@
+{
+ "meta": {
+  "generated": "2026-12-02",
+  "gameDataExtracted": "2026-11-29T14:39:52.961Z",
+  "generator": "scripts/build-factor-registry.js",
+  "note": "Numbers come from data/raw (Constants.js + json). calcDefaults is a labelled live snapshot of one reference account."
+ },
+ "skills": [
+  {
+   "id": "life",
+   "name": "Life",
+   "category": "combat",
+   "rollable": false,
+   "maxLevel": 99,
+   "role": "Hitpoints (max HP = Life level)"
+  },
+  {
+   "id": "spirit",
+   "name": "Spirit",
+   "category": "combat",
+   "rollable": false,
+   "maxLevel": 99,
+   "role": "Buff resource pool (max points = Spirit level)"
+  },
+  {
+   "id": "strike",
+   "name": "Strike",
+   "category": "combat",
+   "rollable": false,
+   "maxLevel": 99,
+   "role": "Melee accuracy"
+  },
+  {
+   "id": "heft",
+   "name": "Heft",
+   "category": "combat",
+   "rollable": false,
+   "maxLevel": 99,
+   "role": "Melee strength"
+  },
+  {
+   "id": "sight",
+   "name": "Sight",
+   "category": "combat",
+   "rollable": false,
+   "maxLevel": 99,
+   "role": "Range accuracy"
+  },
+  {
+   "id": "draw",
+   "name": "Draw",
+   "category": "combat",
+   "rollable": false,
+   "maxLevel": 99,
+   "role": "Range strength"
+  },
+  {
+   "id": "focus",
+   "name": "Focus",
+   "category": "combat",
+   "rollable": false,
+   "maxLevel": 99,
+   "role": "Magic accuracy"
+  },
+  {
+   "id": "surge",
+   "name": "Surge",
+   "category": "combat",
+   "rollable": false,
+   "maxLevel": 99,
+   "role": "Magic strength"
+  },
+  {
+   "id": "dodge",
+   "name": "Dodge",
+   "category": "combat",
+   "rollable": false,
+   "maxLevel": 99,
+   "role": "Evasion"
+  },
+  {
+   "id": "defend",
+   "name": "Defend",
+   "category": "combat",
+   "rollable": false,
+   "maxLevel": 99,
+   "role": "Damage reduction"
+  },
+  {
+   "id": "fish",
+   "name": "Fish",
+   "category": "gathering",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "cook",
+   "name": "Cook",
+   "category": "processing",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "mine",
+   "name": "Mine",
+   "category": "gathering",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "smith",
+   "name": "Smith",
+   "category": "processing",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "forage",
+   "name": "Forage",
+   "category": "gathering",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "craft",
+   "name": "Craft",
+   "category": "processing",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "invoke",
+   "name": "Invoke",
+   "category": "gathering",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "imbue",
+   "name": "Imbue",
+   "category": "processing",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "farm",
+   "name": "Farm",
+   "category": "gathering",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "brew",
+   "name": "Brew",
+   "category": "processing",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "plunder",
+   "name": "Plunder",
+   "category": "gathering",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "barter",
+   "name": "Barter",
+   "category": "processing",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "bard",
+   "name": "Bard",
+   "category": "gathering",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "discover",
+   "name": "Discover",
+   "category": "processing",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "vigor",
+   "name": "Vigor",
+   "category": "field",
+   "rollable": true,
+   "maxLevel": 99,
+   "role": ""
+  },
+  {
+   "id": "slay",
+   "name": "Slay",
+   "category": "field",
+   "rollable": false,
+   "maxLevel": 120,
+   "role": ""
+  },
+  {
+   "id": "luck",
+   "name": "Luck",
+   "category": "field",
+   "rollable": false,
+   "maxLevel": 120,
+   "role": ""
+  },
+  {
+   "id": "alms",
+   "name": "Alms",
+   "category": "field",
+   "rollable": false,
+   "maxLevel": 120,
+   "role": ""
+  },
+  {
+   "id": "delve",
+   "name": "Delve",
+   "category": "raid",
+   "rollable": false,
+   "maxLevel": 120,
+   "role": "Combat raiding (Dungeons)"
+  },
+  {
+   "id": "fortify",
+   "name": "Fortify",
+   "category": "raid",
+   "rollable": false,
+   "maxLevel": 120,
+   "role": "Skilling raiding (Fortress)"
+  }
+ ],
+ "factors": [
+  {
+   "id": "xp.additive",
+   "group": "XP model",
+   "name": "Additive XP bonus (all sources sum)",
+   "userListed": true,
+   "affects": "every skill",
+   "formula": "bonus = sum of all sources below; XP/action = base x (1 + bonus); sources add, they do not multiply",
+   "unit": "fraction",
+   "source": "G.getSkillXpBonus (Constants.js)",
+   "live": "G.getSkillXpBonus(skill) via bridge bonusOf()",
+   "status": "extracted",
+   "inDocs": true,
+   "confidence": "high",
+   "notes": "ROUTE-ADVISOR-MODEL.md consumes it as a black box; per-source split is only partially exposed"
+  },
+  {
+   "id": "xp.tools",
+   "group": "Unlockables",
+   "name": "Skill tools: XP% (T1-T5, Lucky, Shiny Lucky, D1/D2, Q1, C)",
+   "userListed": true,
+   "affects": "own skill XP; all_skills lantern: every skill",
+   "formula": "skilling +0.5% x tier (T5 2.5%, set 7.5%); combat/fortify +1% x tier; Lucky/D1 -> T1 rate, Shiny/D2 -> T2 rate; C = T5 + step",
+   "unit": "fraction",
+   "source": "Constants.toolXPBonus / TOOL_TIER_BONUSES / COMBAT_TOOL_TIER_BONUSES / LANTERN_XP_BONUSES",
+   "live": "G unlocks (owned tool ids) x toolXPBonus",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": "341 tools = 31 families x 11 variants. Ownership readable; drop odds extracted per source"
+  },
+  {
+   "id": "xp.tools.time",
+   "group": "Unlockables",
+   "name": "Skill tools: action duration and source count",
+   "userListed": true,
+   "affects": "action time, success, double gather, material save",
+   "formula": "duration -0.1/-0.1/-0.2/-0.3/-0.4 s (T1..T5), C -0.6 s; every tool also counts as 1 action source (+1% success, +1% double, +0.5% save)",
+   "unit": "seconds / sources",
+   "source": "Constants.TOOL_DURATION_REDUCTIONS, getTotalActionSources",
+   "live": "bridge speed()/G action-source getters",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": "cap: MAX_DURATION_REDUCTION_SOURCES 8 for capes/pets/banner-style sources; floor 2.0 s"
+  },
+  {
+   "id": "xp.medallions",
+   "group": "Unlockables",
+   "name": "Enchanted Medallions",
+   "userListed": true,
+   "affects": "all-skills XP",
+   "formula": "+0.25% x tier, set +3.75%",
+   "unit": "fraction",
+   "source": "Constants.MEDALLION_XP_BONUSES",
+   "live": "owned medallion ids",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "xp.compass",
+   "group": "Unlockables",
+   "name": "Compasses (T0-T10)",
+   "userListed": true,
+   "affects": "all-skills XP, move speed",
+   "formula": "+0.25% XP, +0.5% move each",
+   "unit": "fraction",
+   "source": "Constants.COMPASS_*",
+   "live": "owned compass ids",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "xp.telescope",
+   "group": "Unlockables",
+   "name": "Telescopes (normal + shiny, 11 tiers)",
+   "userListed": true,
+   "affects": "XP, quest XP, luck, move speed",
+   "formula": "XP +0.25% (shiny +0.5%) each; quest bonus +1%; luck +0.05%; move +0.5% (shiny +1%); drop 1/100, shiny 1-in-5 of drops",
+   "unit": "fraction",
+   "source": "Constants.TELESCOPE_*",
+   "live": "owned telescope ids",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "medium",
+   "notes": "what triggers the telescope drop (source activity) not captured"
+  },
+  {
+   "id": "xp.capes",
+   "group": "Pets & capes",
+   "name": "Skill capes, trimmed capes, max cape",
+   "userListed": true,
+   "affects": "own skill XP (all for max cape), action source",
+   "formula": "skill cape (level 99) +0.25%, trimmed (100M XP) +0.5%; max cape variants same rates all-skills",
+   "unit": "fraction",
+   "source": "Constants.CAPE_PET_XP_BASE/UPGRADED, SKILL_CAPE_*",
+   "live": "G capes owned",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "xp.pets",
+   "group": "Pets & capes",
+   "name": "Pets (skill, all-skills; normal + shiny)",
+   "userListed": true,
+   "affects": "own skill XP or all-skills XP; action source",
+   "formula": "drop chance = xp gained / 10,000,000 (skill) or /100,000,000 (all-skills); 20% shiny; +0.25% / +0.5% XP",
+   "unit": "chance per XP",
+   "source": "Constants.petChance, PET_*",
+   "live": "G.pets",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": "expected XP to the pet = 10M: a pet is slow luck, not a plan"
+  },
+  {
+   "id": "xp.lucky",
+   "group": "Pets & capes",
+   "name": "Lucky & Shiny Lucky tools / Lantern",
+   "userListed": true,
+   "affects": "own skill (or all-skills) XP%, duration",
+   "formula": "chance per XP = xp / 1,000,000 (tool), /10,000,000 lantern, /50,000,000 shiny lantern; pay T1 / T2 XP rates",
+   "unit": "chance per XP",
+   "source": "Constants.LUCKY_*",
+   "live": "G unlock ids",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "xp.collector",
+   "group": "Collection log",
+   "name": "Collector (collection-log %)",
+   "userListed": true,
+   "affects": "XP, crit, move, action time, success, double gather, material save",
+   "formula": "each stat = max x (owned entries / total entries); maxes: XP +10%, crit +10pp/+10pp, move +10%, action -1 s, success +10pp, double +10%, save +10%",
+   "unit": "mixed",
+   "source": "Constants.COLLECTOR_MAX_* + collection registry",
+   "live": "G collection owned/total (reference 1064/2368)",
+   "status": "partial",
+   "inDocs": false,
+   "confidence": "medium",
+   "notes": "maxes extracted; exact linear scaling to be re-confirmed per stat; entry groups and totals for chest/quest/task groups MISSING"
+  },
+  {
+   "id": "xp.slates",
+   "group": "Unlockables",
+   "name": "Ancient / Chaos shards and slates",
+   "userListed": true,
+   "affects": "combat XP, move, slay XP, all-skills XP, crit",
+   "formula": "per shard +1% move +1% combat XP; slate adds +5% all XP, +5% combat, +5% slay, +5% move",
+   "unit": "fraction",
+   "source": "Constants.ANCIENT_*/CHAOS_*",
+   "live": "owned shard ids",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "xp.glyph",
+   "group": "Unlockables",
+   "name": "Dungeon glyphs / tablets",
+   "userListed": true,
+   "affects": "combat XP, crit sources",
+   "formula": "+0.25% x tier combat XP each; full set 7.5%, chaos 10.5% more",
+   "unit": "fraction",
+   "source": "Constants.MILESTONE_COMBAT_XP_PER_TIER",
+   "live": "owned ids",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "xp.fortress",
+   "group": "Raids",
+   "name": "Fortress banners, ledgers, beacons",
+   "userListed": true,
+   "affects": "all-skills XP, move, duration, success",
+   "formula": "milestone XP +0.25% x tier; banner no duration; ledger -0.2 s; beacon XP +0.25% each, haste -0.05 s x tier, swift +0.5% move x tier, sure = success source, bounty, thrift",
+   "unit": "mixed",
+   "source": "Constants.GAUNTLET_MILESTONE_*, BEACON_*",
+   "live": "owned ids",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": "Fortress rare-drop rate by wave: GAUNTLET_RARE_DROP_BASE and wave bands; per-wave EV table MISSING"
+  },
+  {
+   "id": "xp.delve",
+   "group": "Raids",
+   "name": "Delve (tiered dungeons) rewards",
+   "userListed": true,
+   "affects": "combat tools, glyphs/tablets, feathers/shards/sweets, relics, blueprints, conduits",
+   "formula": "5 tiered dungeons + chaos: milestone (time/kc) and 1/100 rares per tier",
+   "unit": "drop",
+   "source": "raids.json dropTable",
+   "live": "raid kill counts / owned ids",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": "XP value of a Delve run per damage not captured (MISSING)"
+  },
+  {
+   "id": "alms.luck",
+   "group": "Unlockables",
+   "name": "Alms + Luck dual-threshold XP perk",
+   "userListed": true,
+   "affects": "all-skills XP",
+   "formula": "both skills at 25/50/75/100/120 = +1/2/3/4/5% (cumulative 15%)",
+   "unit": "fraction",
+   "source": "Constants.ALMS_LUCK_PERK_XP_TIERS",
+   "live": "alms+luck levels",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "alms.tiers",
+   "group": "Unlockables",
+   "name": "Alms level tiers (savers, potion efficiency, quest XP, blueprints, conduits)",
+   "userListed": true,
+   "affects": "ammo/food save, potion charges, quest XP",
+   "formula": "see levelTiers table",
+   "unit": "mixed",
+   "source": "Constants.*_TIERS",
+   "live": "alms level",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": "alms and luck are 120-cap skills: level plan matters"
+  },
+  {
+   "id": "pot.combat",
+   "group": "Potions",
+   "name": "Combat potions (melee/ranged/magic/defensive, T0-T10)",
+   "userListed": true,
+   "affects": "combat accuracy/strength/defence, kill speed",
+   "formula": "boost by tier; attacks = 100 (T0-3), 50 (T4-7), 25 (T8-10) x (1 + efficiency)",
+   "unit": "attacks",
+   "source": "Constants.COMBAT_POTION_BOOSTS/BANDS",
+   "live": "G.activePotions (attacksRemaining)",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": "DPS value of a boost vs the potion cost not modelled (MISSING)"
+  },
+  {
+   "id": "pot.move",
+   "group": "Potions",
+   "name": "Movement potions (Swift/Fleet/Haste)",
+   "userListed": true,
+   "affects": "walking time",
+   "formula": "+15/30/50% speed for 5000/3000/1500 yards (x efficiency)",
+   "unit": "yards",
+   "source": "Constants.MOVEMENT_POTION_LOOKUP",
+   "live": "G.activePotions yardsRemaining",
+   "status": "extracted",
+   "inDocs": true,
+   "confidence": "high",
+   "notes": "walking share of route time known from speed(); activation rule MISSING"
+  },
+  {
+   "id": "pot.discovery",
+   "group": "Potions",
+   "name": "Discovery potions (T2/T5/T8)",
+   "userListed": true,
+   "affects": "chest bonus rolls",
+   "formula": "+0/1/2 bonus rolls for 1/2/3 charges",
+   "unit": "charges",
+   "source": "Constants.DISCOVERY_POTION_LOOKUP",
+   "live": "G.activePotions chargesRemaining",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "pot.spirit",
+   "group": "Potions",
+   "name": "Spirit potions (Calm/Serene/Tranquil)",
+   "userListed": true,
+   "affects": "combat spirit",
+   "formula": "restore mult x max + flat; 10 charges",
+   "unit": "charges",
+   "source": "Constants.SPIRIT_POTIONS",
+   "live": "G.activePotions",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "pot.activate",
+   "group": "Potions",
+   "name": "How a potion gets activated / is it worth it",
+   "userListed": true,
+   "affects": "all potion factors",
+   "formula": "unknown: activation is server-side; craft cost vs benefit never modelled",
+   "unit": "",
+   "source": "MISSING",
+   "live": "observe G.activePotions before/after a manual activation",
+   "status": "missing",
+   "inDocs": false,
+   "confidence": "low",
+   "notes": "biggest potion gap: needs one controlled activation test plus Brew recipe costs from activities/brew.json"
+  },
+  {
+   "id": "prog.curve",
+   "group": "Progression",
+   "name": "Level curve and XP table",
+   "userListed": true,
+   "affects": "time to level",
+   "formula": "XP to level from xp-table.json; curve doubles every 7 levels; cap 99 (120 for slay/delve/fortify/luck/alms)",
+   "unit": "XP",
+   "source": "data/raw/xp-table.json",
+   "live": "G skill xp",
+   "status": "extracted",
+   "inDocs": true,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "prog.duration",
+   "group": "Progression",
+   "name": "Action duration model",
+   "userListed": true,
+   "affects": "XP/h of every skill",
+   "formula": "dur = max(2.0, 10-0.01(L-1) - 0.1 x sources - tool secs - vigor 0.005(V+1) - ledger/collector flat - overflow 0.05 x (raw success-100))",
+   "unit": "seconds",
+   "source": "Constants.actionDuration/actionDurationFinal/vigorActionReduction/successSpeedReduction",
+   "live": "bridge speed()",
+   "status": "extracted",
+   "inDocs": true,
+   "confidence": "high",
+   "notes": "Vigor +0.82 s anomaly in ADVISOR-NOTES unresolved"
+  },
+  {
+   "id": "prog.success",
+   "group": "Progression",
+   "name": "Success rate and overflow-to-speed",
+   "userListed": true,
+   "affects": "XP/action (fail pays failXP only)",
+   "formula": "raw = 70 + max(0,L-req) + sources; success = min(100, raw); overflow spills 0.05 s per % over 100",
+   "unit": "percent",
+   "source": "Constants.successRate",
+   "live": "G",
+   "status": "extracted",
+   "inDocs": true,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "prog.vigor",
+   "group": "Progression",
+   "name": "Vigor level (flat time cut on every skilling action)",
+   "userListed": true,
+   "affects": "every skilling skill",
+   "formula": "-(V+1) x 0.005 s per action (99 -> -0.5 s)",
+   "unit": "seconds",
+   "source": "Constants.vigorActionReduction",
+   "live": "vigor level",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": "at 9 s base actions 0.5 s is ~5.5%: the value of leading with Vigor is modest early and grows as other reductions push actions toward the 2 s floor (then it competes for floor headroom)"
+  },
+  {
+   "id": "prog.deps",
+   "group": "Progression",
+   "name": "Skill input dependencies (gather -> process)",
+   "userListed": true,
+   "affects": "which skill gates which",
+   "formula": "processing recipe input item skill = gathering skill; see Skill dependencies sheet",
+   "unit": "",
+   "source": "activities/*.json input + items.json skill",
+   "live": "",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": "gates by level between skills (quest levelRequirements) also in quests.json"
+  },
+  {
+   "id": "prog.fortress",
+   "group": "Progression",
+   "name": "Fortress wave depth vs Fishing/Cooking (food supply)",
+   "userListed": true,
+   "affects": "banners, beacons, rare drops, deposits",
+   "formula": "wave reached depends on food/potion supply and gear; rewards by milestone",
+   "unit": "wave",
+   "source": "research-fortress-and-dps.md",
+   "live": "",
+   "status": "partial",
+   "inDocs": true,
+   "confidence": "low",
+   "notes": "survival-vs-supply model (food heal, duration, deaths) not built (MISSING)"
+  },
+  {
+   "id": "prog.order",
+   "group": "Progression",
+   "name": "Optimal skill progression order",
+   "userListed": true,
+   "affects": "whole account",
+   "formula": "search over orders with marginal-value ranking; needs factors above",
+   "unit": "levels / h",
+   "source": "proposed in docs/FACTOR-REGISTRY.md",
+   "live": "",
+   "status": "missing",
+   "inDocs": false,
+   "confidence": "low",
+   "notes": ""
+  },
+  {
+   "id": "gear.sets",
+   "group": "Other factors",
+   "name": "Equipment / gear set bonuses",
+   "userListed": false,
+   "affects": "combat power, slay speed, crit",
+   "formula": "EQUIPMENT_RECIPES + attack/strength stats in items.json",
+   "unit": "",
+   "source": "items.json (934 equipment), Constants.EQUIPMENT_RECIPES",
+   "live": "G.equipment",
+   "status": "partial",
+   "inDocs": false,
+   "confidence": "medium",
+   "notes": "stats extracted; value of gear for XP/h of slay/delve/fortress not modelled"
+  },
+  {
+   "id": "lever.skill",
+   "group": "Other factors",
+   "name": "Skill levers (task weight and quantity)",
+   "userListed": false,
+   "affects": "what is rolled, task quantity",
+   "formula": "LEVER_BASE 1.25 ^ lever; clamp -5..5 (processing -3..5); quantity milestone steps",
+   "unit": "",
+   "source": "Constants.LEVER_*; ADVISOR-NOTES.md",
+   "live": "G.levers",
+   "status": "extracted",
+   "inDocs": true,
+   "confidence": "high",
+   "notes": "lever base fit and almanac multiplier interplay documented partly"
+  },
+  {
+   "id": "diary",
+   "group": "Other factors",
+   "name": "Diary / credits (reroll credits)",
+   "userListed": false,
+   "affects": "rerolls",
+   "formula": "see ADVISOR-NOTES.md",
+   "unit": "credits",
+   "source": "docs/ADVISOR-NOTES.md, quests.json rerollCredits",
+   "live": "G",
+   "status": "extracted",
+   "inDocs": true,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "quests",
+   "group": "Other factors",
+   "name": "Quests (XP, unlocks, reroll credits, level gates)",
+   "userListed": false,
+   "affects": "XP, unlocks, quest cape",
+   "formula": "rewards in quests.json; alms quest XP +25% per tier",
+   "unit": "",
+   "source": "data/raw/quests.json (200 quests)",
+   "live": "G quests completed",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": "XP value of each quest per hour of effort not computed"
+  },
+  {
+   "id": "barter",
+   "group": "Other factors",
+   "name": "Barter / gold economy",
+   "userListed": false,
+   "affects": "gold income, almanacs",
+   "formula": "coin purse +1% each; trader notes +2% margin; almanac drop 1/(4000-300t)",
+   "unit": "gold",
+   "source": "Constants",
+   "live": "G gold",
+   "status": "partial",
+   "inDocs": false,
+   "confidence": "medium",
+   "notes": "gold is not a goal of the optimizer; used for purchasing potions/food only"
+  },
+  {
+   "id": "move",
+   "group": "Other factors",
+   "name": "Movement / teleports / walking",
+   "userListed": false,
+   "affects": "time per task",
+   "formula": "speed = 1 + sum of move sources; teleport crystals tiers 15000/12000/10000 yards; potions",
+   "unit": "yards/s",
+   "source": "Constants movement block (lines 336-375)",
+   "live": "bridge speed()",
+   "status": "extracted",
+   "inDocs": true,
+   "confidence": "high",
+   "notes": "ROUTE-ADVISOR-MODEL.md covers it"
+  },
+  {
+   "id": "daily",
+   "group": "Other factors",
+   "name": "Daily tools (Lucky Stamp, bounty, etc.)",
+   "userListed": false,
+   "affects": "daily bonuses",
+   "formula": "Lucky Stamp: 1 lucky task / real day",
+   "unit": "",
+   "source": "Constants.luckyStampDay; overlay/daily-tools.js",
+   "live": "plugin",
+   "status": "partial",
+   "inDocs": true,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "slay.masters",
+   "group": "Other factors",
+   "name": "Slayer masters / task choice",
+   "userListed": false,
+   "affects": "slay XP, drops",
+   "formula": "masters_writ, chaos master mechanism, relics bias",
+   "unit": "",
+   "source": "Constants, mobs.json",
+   "live": "G",
+   "status": "partial",
+   "inDocs": false,
+   "confidence": "medium",
+   "notes": ""
+  },
+  {
+   "id": "loadout",
+   "group": "Other factors",
+   "name": "Loadout / gear swap",
+   "userListed": false,
+   "affects": "combat",
+   "formula": "",
+   "unit": "",
+   "source": "overlay loadout plugin",
+   "live": "G.equipment",
+   "status": "partial",
+   "inDocs": false,
+   "confidence": "low",
+   "notes": ""
+  },
+  {
+   "id": "events",
+   "group": "Other factors",
+   "name": "Timed events / world boosts",
+   "userListed": false,
+   "affects": "XP, drops",
+   "formula": "unknown",
+   "unit": "",
+   "source": "MISSING",
+   "live": "",
+   "status": "missing",
+   "inDocs": false,
+   "confidence": "low",
+   "notes": ""
+  },
+  {
+   "id": "clan",
+   "group": "Other factors",
+   "name": "Clan bonuses",
+   "userListed": false,
+   "affects": "unknown",
+   "formula": "no clan bonus found in Constants or data",
+   "unit": "",
+   "source": "searched Constants/data: none",
+   "live": "",
+   "status": "missing",
+   "inDocs": false,
+   "confidence": "low",
+   "notes": "treat as 0 until a source is found"
+  },
+  {
+   "id": "scarcity",
+   "group": "Other factors",
+   "name": "Resource scarcity (input supply for processing skills)",
+   "userListed": false,
+   "affects": "processing skills, potions, food",
+   "formula": "input material per action vs gather rate; material save %",
+   "unit": "items/h",
+   "source": "activities/*.json input; save/double formulas",
+   "live": "",
+   "status": "partial",
+   "inDocs": false,
+   "confidence": "medium",
+   "notes": "steady-state supply balance model not built"
+  },
+  {
+   "id": "gates",
+   "group": "Other factors",
+   "name": "Level / quest gates for activity tiers",
+   "userListed": false,
+   "affects": "what is available",
+   "formula": "levelRequired per activity; quest levelRequirements",
+   "unit": "levels",
+   "source": "activities/*.json, quests.json",
+   "live": "",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "prestige",
+   "group": "Other factors",
+   "name": "Prestige / reset multipliers",
+   "userListed": false,
+   "affects": "unknown",
+   "formula": "no prestige mechanic found in Constants",
+   "unit": "",
+   "source": "searched: none",
+   "live": "",
+   "status": "missing",
+   "inDocs": false,
+   "confidence": "low",
+   "notes": "treat as non-existent until observed"
+  },
+  {
+   "id": "corrupt",
+   "group": "Other factors",
+   "name": "Corruption (solo slay corruption roll)",
+   "userListed": false,
+   "affects": "slay rewards",
+   "formula": "base chance + slates +1% + idol +1% each",
+   "unit": "fraction",
+   "source": "Constants",
+   "live": "G",
+   "status": "partial",
+   "inDocs": false,
+   "confidence": "medium",
+   "notes": ""
+  },
+  {
+   "id": "crit",
+   "group": "Other factors",
+   "name": "Crit sources (tools, glyphs, tablets, pets, capes, collector, slates)",
+   "userListed": false,
+   "affects": "combat/slay/delve XP rate",
+   "formula": "each source +0.2% chance +0.25% damage; chaos tool counts 2",
+   "unit": "fraction",
+   "source": "Constants.CHAOS_TOOL_SOURCE_WEIGHT; CapeSystem",
+   "live": "G",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "raidqty",
+   "group": "Other factors",
+   "name": "Raid loot quantity milestones",
+   "userListed": false,
+   "affects": "raid reward quantity",
+   "formula": "+25% per milestone at 10,20,..120",
+   "unit": "fraction",
+   "source": "Constants.RAID_LOOT_QTY_*",
+   "live": "G",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "farm",
+   "group": "Other factors",
+   "name": "Almanacs (farm / brew lever multiplier)",
+   "userListed": false,
+   "affects": "farm/brew task weights",
+   "formula": "lever mult = 1 + owned almanacs",
+   "unit": "multiplier",
+   "source": "Constants.almanacLeverMult",
+   "live": "G",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "id": "quest.xp",
+   "group": "Other factors",
+   "name": "Quest XP multiplier",
+   "userListed": false,
+   "affects": "quest XP",
+   "formula": "1 + 0.25 per alms tier (max 2.0) + telescope quest +1% each",
+   "unit": "multiplier",
+   "source": "Constants.QUEST_XP_BONUS_TIERS, TELESCOPE_QUEST_BONUS_PER",
+   "live": "alms level",
+   "status": "extracted",
+   "inDocs": false,
+   "confidence": "high",
+   "notes": ""
+  }
+ ],
+ "unlockFamilies": [
+  {
+   "unlockType": "tool",
+   "label": "Skill tools (T1-T5, Lucky, Shiny Lucky, D1, D2, Q1, C)",
+   "count": 341,
+   "effect": "Per skill XP% by tier; duration -0.1/-0.1/-0.2/-0.3/-0.4 s (T1..T5), C6 -0.6 s; counts as an action source (success/double/save) and a crit source (combat tools)",
+   "xpPerUnit": null,
+   "xpScope": "own skill",
+   "obtained": "T1-T5: slay-mob rare drops (gather/process); combat: tiered dungeon rares; Lucky/Shiny: XP-roll; D1/D2: chests; Q1: quests; C: chaos mobs 1/10000",
+   "droppedBy": "slay-mob, quest, raid-rare",
+   "table": "tools"
+  },
+  {
+   "unlockType": "medallion",
+   "label": "Enchanted Medallions",
+   "count": 5,
+   "effect": "+0.25% x tier all-skills XP (T1 0.25% .. T5 1.25%, set 3.75%)",
+   "xpPerUnit": null,
+   "xpScope": "all skills",
+   "obtained": "Raid milestone/rare (see raids.json)",
+   "droppedBy": "raid-rare"
+  },
+  {
+   "unlockType": "compass",
+   "label": "Enchanted Compasses (T0-T10)",
+   "count": 11,
+   "effect": "+0.25% all-skills XP and +0.5% move speed each (set +2.75% XP / +5.5% move)",
+   "xpPerUnit": 0.0025,
+   "xpScope": "all skills",
+   "obtained": "Chests: 1/(100+50 x tier) per roll",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "coin_purse",
+   "label": "Coin Purses (T0-T10)",
+   "count": 11,
+   "effect": "+1% gold from plunder/bard/chests/barter/raids/mobs each (set +11%)",
+   "xpPerUnit": 0,
+   "xpScope": "gold only",
+   "obtained": "Chests: 1/(100+50 x tier) per roll",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "looters_sack",
+   "label": "Looter's Sacks (T0-T10)",
+   "count": 11,
+   "effect": "+10% chest loot quantity each (set +110%)",
+   "xpPerUnit": 0,
+   "xpScope": "chest qty only",
+   "obtained": "Chests: 1/(100+50 x tier) per roll",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "relic",
+   "label": "Relics (Lucky Protractor etc, Novice/Adept/Expert)",
+   "count": 43,
+   "effect": "+0.1% task-kind chance per variant, auto-pick chance 50/75/100%",
+   "xpPerUnit": 0,
+   "xpScope": "task rolling",
+   "obtained": "Raid rares",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "glyph",
+   "label": "Dungeon Glyphs (T1-T5 + Chaos)",
+   "count": 12,
+   "effect": "+0.25% x tier COMBAT XP and +1 crit source (set +7.5%, chaos +10.5% more)",
+   "xpPerUnit": null,
+   "xpScope": "combat skills",
+   "obtained": "Raid milestone (clear time)",
+   "droppedBy": "raid-milestone"
+  },
+  {
+   "unlockType": "tablet",
+   "label": "Dungeon Tablets (T1-T5 + Chaos)",
+   "count": 12,
+   "effect": "+0.25% x tier COMBAT XP and +1 crit source (set +7.5%)",
+   "xpPerUnit": null,
+   "xpScope": "combat skills",
+   "obtained": "Raid milestone (kill count)",
+   "droppedBy": "raid-milestone"
+  },
+  {
+   "unlockType": "banner",
+   "label": "Fortress Banners",
+   "count": 7,
+   "effect": "XP + move speed milestones by team wave depth; action source; NO duration",
+   "xpPerUnit": null,
+   "xpScope": "all skills (GAUNTLET_MILESTONE_XP_PER_TIER 0.25%/tier)",
+   "obtained": "Fortress wave milestones",
+   "droppedBy": "raid-milestone"
+  },
+  {
+   "unlockType": "ledger",
+   "label": "Fortress Ledgers",
+   "count": 7,
+   "effect": "XP + move + -0.2 s duration by personal deposit total (thresholds 800..85000)",
+   "xpPerUnit": null,
+   "xpScope": "all skills (0.25%/tier)",
+   "obtained": "Fortress deposit milestones",
+   "droppedBy": "raid-milestone"
+  },
+  {
+   "unlockType": "beacon",
+   "label": "Fortress Beacons (sure / haste / swift / bounty / thrift ...)",
+   "count": 35,
+   "effect": "+0.25% XP each (BEACON_XP_BONUS); haste -0.05 s x tier; swift +0.5% move x tier; sure = success source",
+   "xpPerUnit": 0.0025,
+   "xpScope": "all skills",
+   "obtained": "Fortress rare drops (rate from wave, GAUNTLET_RARE_DROP_BASE 0.0002381)",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "satchel",
+   "label": "Satchels",
+   "count": 7,
+   "effect": "+4 inventory slots each (SATCHEL_SLOTS_PER)",
+   "xpPerUnit": 0,
+   "xpScope": "capacity",
+   "obtained": "Fortress rare",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "spice",
+   "label": "Chef's Spice",
+   "count": 7,
+   "effect": "+20% food heal each",
+   "xpPerUnit": 0,
+   "xpScope": "combat sustain",
+   "obtained": "Fortress rare",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "notes",
+   "label": "Trader's Notes",
+   "count": 7,
+   "effect": "+2% barter margin each",
+   "xpPerUnit": 0,
+   "xpScope": "barter gold",
+   "obtained": "Fortress rare",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "corruption",
+   "label": "Corruptor's Idol",
+   "count": 7,
+   "effect": "+1% corruption chance each (more XP/loot from corrupted waves)",
+   "xpPerUnit": 0,
+   "xpScope": "raid",
+   "obtained": "Fortress rare",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "hotsauce",
+   "label": "Hot Sauce",
+   "count": 7,
+   "effect": "Eat cooldown -250 ms each",
+   "xpPerUnit": 0,
+   "xpScope": "combat",
+   "obtained": "Fortress rare",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "feather",
+   "label": "Enchanted Feathers (T1-T5)",
+   "count": 5,
+   "effect": "+10% arrow save each",
+   "xpPerUnit": 0,
+   "xpScope": "ranged ammo",
+   "obtained": "Raid rare",
+   "droppedBy": "raid-rare"
+  },
+  {
+   "unlockType": "shard",
+   "label": "Enchanted Shards (T1-T5)",
+   "count": 5,
+   "effect": "+10% missile save each",
+   "xpPerUnit": 0,
+   "xpScope": "magic ammo",
+   "obtained": "Raid rare",
+   "droppedBy": "raid-rare"
+  },
+  {
+   "unlockType": "sweet",
+   "label": "Enchanted Sweets (T1-T5)",
+   "count": 5,
+   "effect": "+5% food save each",
+   "xpPerUnit": 0,
+   "xpScope": "food",
+   "obtained": "Raid rare",
+   "droppedBy": "raid-rare"
+  },
+  {
+   "unlockType": "blueprint",
+   "label": "Whetstone Blueprints",
+   "count": 5,
+   "effect": "Needs alms level 15/35/55/70/85 to use; gear-sharpening effect not extracted",
+   "xpPerUnit": null,
+   "xpScope": "combat gear",
+   "obtained": "Raid rare",
+   "droppedBy": "raid-rare"
+  },
+  {
+   "unlockType": "conduit",
+   "label": "Spirit Conduits",
+   "count": 3,
+   "effect": "Spirit kill-restore bonus +10% each (needs alms 30/60/90)",
+   "xpPerUnit": 0,
+   "xpScope": "spirit",
+   "obtained": "Raid rare",
+   "droppedBy": "slay-mob"
+  },
+  {
+   "unlockType": "globe",
+   "label": "Globe of Skills (T1/T2)",
+   "count": 2,
+   "effect": "T1: +5% move, +5% auto-process, +5% auto-bank, +5% crit dmg; T2 doubles (auto-process XP share 50%)",
+   "xpPerUnit": null,
+   "xpScope": "all skills (via auto-process)",
+   "obtained": "Quest / unlock",
+   "droppedBy": "quest"
+  },
+  {
+   "unlockType": "almanac",
+   "label": "Farmer's / Brewer's Almanacs (T1, T2)",
+   "count": 4,
+   "effect": "Each almanac +1 to the lever multiplier on that skill weight roll (T1 doubles every +/- weight pip, T1+T2 triples)",
+   "xpPerUnit": 0,
+   "xpScope": "farm / brew rolls",
+   "obtained": "Barter: 1/(4000-300 x tier) and 1/(20000-1500 x tier) per action",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "ancient_shard",
+   "label": "Ancient Shards (x6)",
+   "count": 6,
+   "effect": "+1% move and +1% combat XP each; six = Ancient Slate",
+   "xpPerUnit": 0.01,
+   "xpScope": "combat",
+   "obtained": "1/10000 rare per Ancient mob while on its slay task",
+   "droppedBy": "slay-mob"
+  },
+  {
+   "unlockType": "ancient_slate",
+   "label": "Ancient Slate",
+   "count": 1,
+   "effect": "+5% move, +5% all XP, +5% combat XP, +5% slay XP, -1 s respawn, +1% corruption, +1% crit, +2% crit dmg",
+   "xpPerUnit": 0.05,
+   "xpScope": "all (+combat, +slay stacked)",
+   "obtained": "Awarded on the 6th Ancient shard",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "chaos_shard",
+   "label": "Chaos Shards (x12)",
+   "count": 12,
+   "effect": "+1% move and +1% combat XP each (same per-shard values as Ancient)",
+   "xpPerUnit": 0.01,
+   "xpScope": "combat",
+   "obtained": "1/10000 rare per Chaos mob while on its slay task",
+   "droppedBy": "slay-mob"
+  },
+  {
+   "unlockType": "chaos_slate",
+   "label": "Chaos Slate",
+   "count": 1,
+   "effect": "+5% all XP, +5% combat XP, +5% slay XP, move + crit lines",
+   "xpPerUnit": 0.05,
+   "xpScope": "all (+combat, +slay stacked)",
+   "obtained": "Awarded on the 12th Chaos shard",
+   "droppedBy": ""
+  },
+  {
+   "unlockType": "lucky_stamp",
+   "label": "Lucky Stamp",
+   "count": 1,
+   "effect": "One guaranteed Lucky-task per real-time day (luckyStampDay)",
+   "xpPerUnit": 0,
+   "xpScope": "luck",
+   "obtained": "Unlock",
+   "droppedBy": "quest"
+  },
+  {
+   "unlockType": "bounty_seal",
+   "label": "Bounty Seal",
+   "count": 1,
+   "effect": "Bounty multiplier x2 (BOUNTY_SEAL_MULT)",
+   "xpPerUnit": 0,
+   "xpScope": "bounty",
+   "obtained": "Unlock",
+   "droppedBy": "quest"
+  },
+  {
+   "unlockType": "masters_writ",
+   "label": "Master's Writ",
+   "count": 1,
+   "effect": "Slay master selection unlock",
+   "xpPerUnit": 0,
+   "xpScope": "slay",
+   "obtained": "Unlock",
+   "droppedBy": "quest"
+  },
+  {
+   "unlockType": "fourth_option",
+   "label": "Fourth Option",
+   "count": 1,
+   "effect": "20% chance of a 4th task option (FOURTH_OPTION_CHANCE)",
+   "xpPerUnit": 0,
+   "xpScope": "rolling",
+   "obtained": "Unlock",
+   "droppedBy": "quest"
+  },
+  {
+   "unlockType": "queue_insert",
+   "label": "Surveyor's Mark",
+   "count": 1,
+   "effect": "Queue insert",
+   "xpPerUnit": 0,
+   "xpScope": "queue",
+   "obtained": "Unlock",
+   "droppedBy": "quest"
+  },
+  {
+   "unlockType": "queue_row",
+   "label": "Auditor's Docket",
+   "count": 1,
+   "effect": "Queue row",
+   "xpPerUnit": 0,
+   "xpScope": "queue",
+   "obtained": "Unlock",
+   "droppedBy": "quest"
+  },
+  {
+   "unlockType": "barter_charm",
+   "label": "Trader's Charm",
+   "count": 2,
+   "effect": "Barter bonus (value not extracted)",
+   "xpPerUnit": 0,
+   "xpScope": "barter",
+   "obtained": "Unlock",
+   "droppedBy": "quest"
+  },
+  {
+   "unlockType": "quest_cape",
+   "label": "Quest Cape",
+   "count": 1,
+   "effect": "+10% move speed (QUEST_CAPE_MOVE_SPEED_PCT)",
+   "xpPerUnit": 0,
+   "xpScope": "movement",
+   "obtained": "All quests",
+   "droppedBy": ""
+  }
+ ],
+ "toolTable": [
+  {
+   "skill": "all_skills",
+   "variants": 11,
+   "curve": "lantern",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "alms",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "bard",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "barter",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "brew",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "cook",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "craft",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "defend",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "delve",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "discover",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "dodge",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "draw",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "farm",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "fish",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "focus",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "forage",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "fortify",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "heft",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "imbue",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "invoke",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "life",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "luck",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "mine",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "plunder",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "sight",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "slay",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "smith",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  },
+  {
+   "skill": "spirit",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "strike",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "surge",
+   "variants": 11,
+   "curve": "combat (2x)",
+   "xpT1": 0.01,
+   "xpT2": 0.02,
+   "xpT3": 0.03,
+   "xpT4": 0.04,
+   "xpT5": 0.05,
+   "xpLuckyD1": 0.01,
+   "xpShinyD2": 0.02,
+   "xpChaos": 0.06,
+   "fullT1T5": 0.15000000000000002
+  },
+  {
+   "skill": "vigor",
+   "variants": 11,
+   "curve": "skilling",
+   "xpT1": 0.005,
+   "xpT2": 0.01,
+   "xpT3": 0.015,
+   "xpT4": 0.02,
+   "xpT5": 0.025,
+   "xpLuckyD1": 0.005,
+   "xpShinyD2": 0.01,
+   "xpChaos": 0.03,
+   "fullT1T5": 0.07500000000000001
+  }
+ ],
+ "levelTiers": [
+  {
+   "name": "Arrow Saver",
+   "stat": "arrow save",
+   "per": "+5%",
+   "levels": [
+    5,
+    15,
+    40,
+    65,
+    80
+   ],
+   "skill": "alms"
+  },
+  {
+   "name": "Missile Saver",
+   "stat": "missile save",
+   "per": "+5%",
+   "levels": [
+    10,
+    20,
+    45,
+    70,
+    85
+   ],
+   "skill": "alms"
+  },
+  {
+   "name": "Food Saver",
+   "stat": "food save",
+   "per": "+2%",
+   "levels": [
+    10,
+    35,
+    45,
+    55,
+    80
+   ],
+   "skill": "alms"
+  },
+  {
+   "name": "Potion efficiency",
+   "stat": "potion charges (x1+bonus)",
+   "per": "+20% (max 120%)",
+   "levels": [
+    20,
+    40,
+    65,
+    95,
+    105,
+    115
+   ],
+   "skill": "alms"
+  },
+  {
+   "name": "Quest XP bonus",
+   "stat": "quest XP",
+   "per": "+25% (max 100%)",
+   "levels": [
+    25,
+    50,
+    75,
+    100
+   ],
+   "skill": "alms"
+  },
+  {
+   "name": "Alms+Luck XP perk",
+   "stat": "all-skills XP",
+   "per": "+1..5% (needs BOTH skills)",
+   "levels": [
+    25,
+    50,
+    75,
+    100,
+    120
+   ],
+   "skill": "alms+luck",
+   "xpAtTier": [
+    0.01,
+    0.02,
+    0.03,
+    0.04,
+    0.05
+   ]
+  },
+  {
+   "name": "Blueprint requirement",
+   "stat": "whetstone blueprint use",
+   "per": "gate",
+   "levels": [
+    15,
+    35,
+    55,
+    70,
+    85
+   ],
+   "skill": "alms"
+  },
+  {
+   "name": "Spirit conduit requirement",
+   "stat": "spirit kill-restore",
+   "per": "+10% x3",
+   "levels": [
+    30,
+    60,
+    90
+   ],
+   "skill": "alms"
+  }
+ ],
+ "petsLucky": [
+  {
+   "source": "Skill pet (normal)",
+   "rule": "chance per XP = xp / 10000000",
+   "oneIn": "10000000 XP",
+   "xp": 0.0025,
+   "scope": "own skill",
+   "note": "batch cap 1000 per roll; 20% of pets are shiny"
+  },
+  {
+   "source": "Skill pet (shiny)",
+   "rule": "normal pet x 0.2",
+   "oneIn": "50000000 XP",
+   "xp": 0.005,
+   "scope": "own skill",
+   "note": "upgraded variant pays double"
+  },
+  {
+   "source": "All-skills pet (normal)",
+   "rule": "xp / 100000000",
+   "oneIn": "100000000 XP",
+   "xp": 0.0025,
+   "scope": "all skills",
+   "note": ""
+  },
+  {
+   "source": "All-skills pet (shiny)",
+   "rule": "xp / 500000000",
+   "oneIn": "500000000 XP",
+   "xp": 0.005,
+   "scope": "all skills",
+   "note": ""
+  },
+  {
+   "source": "Skill cape",
+   "rule": "reach level 99 (50000000 XP)",
+   "oneIn": "level 99",
+   "xp": 0.0025,
+   "scope": "own skill",
+   "note": "also an action source and spirit/life perks on specific skills"
+  },
+  {
+   "source": "Trimmed cape",
+   "rule": "100000000 XP",
+   "oneIn": "100000000 XP",
+   "xp": 0.005,
+   "scope": "own skill",
+   "note": ""
+  },
+  {
+   "source": "Lucky tool (per skill)",
+   "rule": "xp / 1000000",
+   "oneIn": "1000000 XP",
+   "xp": 0.005,
+   "scope": "own skill",
+   "note": "pays T1 rate; Shiny Lucky pays T2 rate"
+  },
+  {
+   "source": "Lucky Lantern (all skills)",
+   "rule": "xp / 10000000",
+   "oneIn": "10000000 XP",
+   "xp": 0.005,
+   "scope": "all skills",
+   "note": "Shiny Lantern 1/50000000 XP at T2 rate"
+  }
+ ],
+ "collector": [
+  {
+   "stat": "XP",
+   "maxValue": 0.1,
+   "unit": "fraction (additive)",
+   "note": "+10% all-skills XP at 100% log"
+  },
+  {
+   "stat": "Crit chance",
+   "maxValue": 10,
+   "unit": "percentage points",
+   "note": ""
+  },
+  {
+   "stat": "Crit damage",
+   "maxValue": 10,
+   "unit": "percentage points",
+   "note": ""
+  },
+  {
+   "stat": "Move speed",
+   "maxValue": 0.1,
+   "unit": "fraction",
+   "note": ""
+  },
+  {
+   "stat": "Action time",
+   "maxValue": 1,
+   "unit": "seconds",
+   "note": "reduction; respects the 2.0 s floor"
+  },
+  {
+   "stat": "Success",
+   "maxValue": 10,
+   "unit": "percentage points",
+   "note": ""
+  },
+  {
+   "stat": "Double gather",
+   "maxValue": 0.1,
+   "unit": "fraction",
+   "note": "gather skills"
+  },
+  {
+   "stat": "Material save",
+   "maxValue": 0.1,
+   "unit": "fraction",
+   "note": "process skills"
+  }
+ ],
+ "collectionLogTotals": {
+  "note": "Collector scales with owned/total log entries (live reference account: 1064 of 2368). Group totals below are computed from game data; the remaining entries live in groups whose totals are not derivable offline.",
+  "total": 2368,
+  "groups": [
+   {
+    "group": "slay mob rare drops",
+    "total": 819,
+    "source": "mobs.json rareDrops"
+   },
+   {
+    "group": "tiered raid drops (milestone+rare) per dungeon",
+    "total": 90,
+    "source": "raids.json"
+   },
+   {
+    "group": "chaos raid",
+    "total": 14,
+    "source": "raids.json"
+   },
+   {
+    "group": "fortress (gauntlet) raid",
+    "total": 14,
+    "source": "raids.json"
+   },
+   {
+    "group": "skilling gather entries",
+    "total": 175,
+    "source": "live Y.skillingEntries (reference account)"
+   },
+   {
+    "group": "skilling create entries",
+    "total": 427,
+    "source": "live Y.skillingEntries (reference account)"
+   },
+   {
+    "group": "chest / quest / task-completion / other",
+    "total": null,
+    "source": "not derivable offline: MISSING (read via bridge)"
+   }
+  ]
+ },
+ "potions": [
+  {
+   "id": "skirmish_potion_t0",
+   "name": "[T0] Skirmish Potion",
+   "style": "melee",
+   "tier": 0,
+   "effect": "+2 accuracy/+2 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "skirmish_potion_t1",
+   "name": "[T1] Skirmish Potion",
+   "style": "melee",
+   "tier": 1,
+   "effect": "+4 accuracy/+4 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "skirmish_potion_t2",
+   "name": "[T2] Skirmish Potion",
+   "style": "melee",
+   "tier": 2,
+   "effect": "+6 accuracy/+6 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "skirmish_potion_t3",
+   "name": "[T3] Skirmish Potion",
+   "style": "melee",
+   "tier": 3,
+   "effect": "+8 accuracy/+8 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "battle_potion_t4",
+   "name": "[T4] Battle Potion",
+   "style": "melee",
+   "tier": 4,
+   "effect": "+10 accuracy/+10 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "battle_potion_t5",
+   "name": "[T5] Battle Potion",
+   "style": "melee",
+   "tier": 5,
+   "effect": "+12 accuracy/+12 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "battle_potion_t6",
+   "name": "[T6] Battle Potion",
+   "style": "melee",
+   "tier": 6,
+   "effect": "+14 accuracy/+14 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "battle_potion_t7",
+   "name": "[T7] Battle Potion",
+   "style": "melee",
+   "tier": 7,
+   "effect": "+16 accuracy/+16 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "war_potion_t8",
+   "name": "[T8] War Potion",
+   "style": "melee",
+   "tier": 8,
+   "effect": "+18 accuracy/+18 strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "war_potion_t9",
+   "name": "[T9] War Potion",
+   "style": "melee",
+   "tier": 9,
+   "effect": "+20 accuracy/+20 strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "war_potion_t10",
+   "name": "[T10] War Potion",
+   "style": "melee",
+   "tier": 10,
+   "effect": "+22 accuracy/+22 strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "hawk_potion_t0",
+   "name": "[T0] Hawk Potion",
+   "style": "ranged",
+   "tier": 0,
+   "effect": "+2 accuracy/+2 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "hawk_potion_t1",
+   "name": "[T1] Hawk Potion",
+   "style": "ranged",
+   "tier": 1,
+   "effect": "+4 accuracy/+4 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "hawk_potion_t2",
+   "name": "[T2] Hawk Potion",
+   "style": "ranged",
+   "tier": 2,
+   "effect": "+6 accuracy/+6 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "hawk_potion_t3",
+   "name": "[T3] Hawk Potion",
+   "style": "ranged",
+   "tier": 3,
+   "effect": "+8 accuracy/+8 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "eagle_potion_t4",
+   "name": "[T4] Eagle Potion",
+   "style": "ranged",
+   "tier": 4,
+   "effect": "+10 accuracy/+10 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "eagle_potion_t5",
+   "name": "[T5] Eagle Potion",
+   "style": "ranged",
+   "tier": 5,
+   "effect": "+12 accuracy/+12 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "eagle_potion_t6",
+   "name": "[T6] Eagle Potion",
+   "style": "ranged",
+   "tier": 6,
+   "effect": "+14 accuracy/+14 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "eagle_potion_t7",
+   "name": "[T7] Eagle Potion",
+   "style": "ranged",
+   "tier": 7,
+   "effect": "+16 accuracy/+16 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "condor_potion_t8",
+   "name": "[T8] Condor Potion",
+   "style": "ranged",
+   "tier": 8,
+   "effect": "+18 accuracy/+18 strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "condor_potion_t9",
+   "name": "[T9] Condor Potion",
+   "style": "ranged",
+   "tier": 9,
+   "effect": "+20 accuracy/+20 strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "condor_potion_t10",
+   "name": "[T10] Condor Potion",
+   "style": "ranged",
+   "tier": 10,
+   "effect": "+22 accuracy/+22 strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "mystic_potion_t0",
+   "name": "[T0] Mystic Potion",
+   "style": "magic",
+   "tier": 0,
+   "effect": "+2 accuracy/+2 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "mystic_potion_t1",
+   "name": "[T1] Mystic Potion",
+   "style": "magic",
+   "tier": 1,
+   "effect": "+4 accuracy/+4 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "mystic_potion_t2",
+   "name": "[T2] Mystic Potion",
+   "style": "magic",
+   "tier": 2,
+   "effect": "+6 accuracy/+6 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "mystic_potion_t3",
+   "name": "[T3] Mystic Potion",
+   "style": "magic",
+   "tier": 3,
+   "effect": "+8 accuracy/+8 strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "arcane_potion_t4",
+   "name": "[T4] Arcane Potion",
+   "style": "magic",
+   "tier": 4,
+   "effect": "+10 accuracy/+10 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "arcane_potion_t5",
+   "name": "[T5] Arcane Potion",
+   "style": "magic",
+   "tier": 5,
+   "effect": "+12 accuracy/+12 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "arcane_potion_t6",
+   "name": "[T6] Arcane Potion",
+   "style": "magic",
+   "tier": 6,
+   "effect": "+14 accuracy/+14 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "arcane_potion_t7",
+   "name": "[T7] Arcane Potion",
+   "style": "magic",
+   "tier": 7,
+   "effect": "+16 accuracy/+16 strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "cosmic_potion_t8",
+   "name": "[T8] Cosmic Potion",
+   "style": "magic",
+   "tier": 8,
+   "effect": "+18 accuracy/+18 strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "cosmic_potion_t9",
+   "name": "[T9] Cosmic Potion",
+   "style": "magic",
+   "tier": 9,
+   "effect": "+20 accuracy/+20 strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "cosmic_potion_t10",
+   "name": "[T10] Cosmic Potion",
+   "style": "magic",
+   "tier": 10,
+   "effect": "+22 accuracy/+22 strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "shell_potion_t0",
+   "name": "[T0] Shell Potion",
+   "style": "defensive",
+   "tier": 0,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "shell_potion_t1",
+   "name": "[T1] Shell Potion",
+   "style": "defensive",
+   "tier": 1,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "shell_potion_t2",
+   "name": "[T2] Shell Potion",
+   "style": "defensive",
+   "tier": 2,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "shell_potion_t3",
+   "name": "[T3] Shell Potion",
+   "style": "defensive",
+   "tier": 3,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "100 attacks"
+  },
+  {
+   "id": "barrier_potion_t4",
+   "name": "[T4] Barrier Potion",
+   "style": "defensive",
+   "tier": 4,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "barrier_potion_t5",
+   "name": "[T5] Barrier Potion",
+   "style": "defensive",
+   "tier": 5,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "barrier_potion_t6",
+   "name": "[T6] Barrier Potion",
+   "style": "defensive",
+   "tier": 6,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "barrier_potion_t7",
+   "name": "[T7] Barrier Potion",
+   "style": "defensive",
+   "tier": 7,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "50 attacks"
+  },
+  {
+   "id": "fortress_potion_t8",
+   "name": "[T8] Fortress Potion",
+   "style": "defensive",
+   "tier": 8,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "fortress_potion_t9",
+   "name": "[T9] Fortress Potion",
+   "style": "defensive",
+   "tier": 9,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "fortress_potion_t10",
+   "name": "[T10] Fortress Potion",
+   "style": "defensive",
+   "tier": 10,
+   "effect": "+undefined accuracy/+undefined strength-type levels",
+   "charges": "25 attacks"
+  },
+  {
+   "id": "swift_potion",
+   "name": "[T3] Swift Potion",
+   "style": "movement",
+   "tier": 3,
+   "effect": "+15% move speed",
+   "charges": "5000 yards"
+  },
+  {
+   "id": "fleet_potion",
+   "name": "[T6] Fleet Potion",
+   "style": "movement",
+   "tier": 6,
+   "effect": "+30% move speed",
+   "charges": "3000 yards"
+  },
+  {
+   "id": "haste_potion",
+   "name": "[T9] Haste Potion",
+   "style": "movement",
+   "tier": 9,
+   "effect": "+50% move speed",
+   "charges": "1500 yards"
+  },
+  {
+   "id": "potion_of_discovery_t2",
+   "name": "[T2] Potion of Discovery",
+   "style": "discovery",
+   "tier": 2,
+   "effect": "chest bonus rolls +0",
+   "charges": "1 charges"
+  },
+  {
+   "id": "potion_of_discovery_t5",
+   "name": "[T5] Potion of Discovery",
+   "style": "discovery",
+   "tier": 5,
+   "effect": "chest bonus rolls +1",
+   "charges": "2 charges"
+  },
+  {
+   "id": "potion_of_discovery_t8",
+   "name": "[T8] Potion of Discovery",
+   "style": "discovery",
+   "tier": 8,
+   "effect": "chest bonus rolls +2",
+   "charges": "3 charges"
+  },
+  {
+   "id": "calm_potion",
+   "name": "Calm Potion",
+   "style": "spirit",
+   "tier": 2,
+   "effect": "restore 10% max spirit + 5",
+   "charges": "10 charges"
+  },
+  {
+   "id": "serene_potion",
+   "name": "Serene Potion",
+   "style": "spirit",
+   "tier": 5,
+   "effect": "restore 30% max spirit + 15",
+   "charges": "10 charges"
+  },
+  {
+   "id": "tranquil_potion",
+   "name": "Tranquil Potion",
+   "style": "spirit",
+   "tier": 8,
+   "effect": "restore 50% max spirit + 25",
+   "charges": "10 charges"
+  }
+ ],
+ "potionNotes": {
+  "efficiencyTiers": [
+   20,
+   40,
+   65,
+   95,
+   105,
+   115
+  ],
+  "maxEfficiency": 1.2,
+  "craft": "Brew skill (18 brew activities, 15 unfinished+finished); movement potions need Farm tier 3/6/9 herbs",
+  "teleportCrystals": [
+   {
+    "id": "faulty_crystal",
+    "teleportTier": 1,
+    "chargesPerUse": 5
+   },
+   {
+    "id": "stable_crystal",
+    "teleportTier": 2,
+    "chargesPerUse": 5
+   },
+   {
+    "id": "perfect_crystal",
+    "teleportTier": 3,
+    "chargesPerUse": 5
+   }
+  ],
+  "teleportThresholdYards": {
+   "1": 15000,
+   "2": 12000,
+   "3": 10000
+  }
+ },
+ "questSummary": {
+  "count": 200,
+  "withXp": 200,
+  "withUnlock": 24,
+  "withRerollCredits": 200
+ },
+ "activities": [
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Conversations",
+   "levelRequired": 1,
+   "successXP": 9,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 1,
+   "name": "Stories",
+   "levelRequired": 10,
+   "successXP": 13,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 2,
+   "name": "Jokes",
+   "levelRequired": 20,
+   "successXP": 18,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 3,
+   "name": "Performances",
+   "levelRequired": 30,
+   "successXP": 26,
+   "failXP": 2,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Recitals",
+   "levelRequired": 40,
+   "successXP": 37,
+   "failXP": 3,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 5,
+   "name": "Debates",
+   "levelRequired": 50,
+   "successXP": 52,
+   "failXP": 5,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 6,
+   "name": "Orations",
+   "levelRequired": 60,
+   "successXP": 74,
+   "failXP": 7,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 7,
+   "name": "Sagas",
+   "levelRequired": 70,
+   "successXP": 105,
+   "failXP": 10,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Ballads",
+   "levelRequired": 80,
+   "successXP": 149,
+   "failXP": 14,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 9,
+   "name": "Anthems",
+   "levelRequired": 90,
+   "successXP": 210,
+   "failXP": 21,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "bard",
+   "type": "gathering",
+   "tier": 10,
+   "name": "Legends",
+   "levelRequired": 99,
+   "successXP": 298,
+   "failXP": 29,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 0,
+   "name": "Fish Stall",
+   "levelRequired": 1,
+   "successXP": 9,
+   "failXP": 1,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 1,
+   "name": "Forage Stall",
+   "levelRequired": 10,
+   "successXP": 13,
+   "failXP": 1,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 2,
+   "name": "Ore Stall",
+   "levelRequired": 20,
+   "successXP": 18,
+   "failXP": 1,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 3,
+   "name": "Invoke Stall",
+   "levelRequired": 30,
+   "successXP": 26,
+   "failXP": 2,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 4,
+   "name": "General Stall",
+   "levelRequired": 40,
+   "successXP": 37,
+   "failXP": 3,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 4,
+   "name": "Farm Stall",
+   "levelRequired": 40,
+   "successXP": 37,
+   "failXP": 3,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 5,
+   "name": "Fish Shop",
+   "levelRequired": 50,
+   "successXP": 53,
+   "failXP": 5,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 6,
+   "name": "Forage Shop",
+   "levelRequired": 60,
+   "successXP": 75,
+   "failXP": 7,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 7,
+   "name": "Ore Shop",
+   "levelRequired": 70,
+   "successXP": 106,
+   "failXP": 10,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 8,
+   "name": "Invoke Shop",
+   "levelRequired": 80,
+   "successXP": 150,
+   "failXP": 15,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 9,
+   "name": "General Shop",
+   "levelRequired": 90,
+   "successXP": 212,
+   "failXP": 21,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 9,
+   "name": "Farm Shop",
+   "levelRequired": 90,
+   "successXP": 212,
+   "failXP": 21,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "barter",
+   "type": "processing",
+   "tier": 10,
+   "name": "Grand Market",
+   "levelRequired": 99,
+   "successXP": 301,
+   "failXP": 30,
+   "input": "gold",
+   "output": "scrap_coins"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 0,
+   "name": "(Unf) Skirmish Potion",
+   "levelRequired": 1,
+   "successXP": 10,
+   "failXP": 1,
+   "input": "skirmish_root",
+   "output": "unf_skirmish_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 0,
+   "name": "(Unf) Hawk Potion",
+   "levelRequired": 1,
+   "successXP": 10,
+   "failXP": 1,
+   "input": "hawk_seed",
+   "output": "unf_hawk_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 0,
+   "name": "(Unf) Mystic Potion",
+   "levelRequired": 1,
+   "successXP": 10,
+   "failXP": 1,
+   "input": "mystic_bud",
+   "output": "unf_mystic_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 0,
+   "name": "(Unf) Shell Potion",
+   "levelRequired": 1,
+   "successXP": 10,
+   "failXP": 1,
+   "input": "shell_leaf",
+   "output": "unf_shell_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 2,
+   "name": "Calm Potion",
+   "levelRequired": 20,
+   "successXP": 20,
+   "failXP": 2,
+   "input": "calm_bloom",
+   "output": "calm_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 3,
+   "name": "(Unf) Swift Potion",
+   "levelRequired": 30,
+   "successXP": 28,
+   "failXP": 2,
+   "input": "swift_stem",
+   "output": "unf_swift_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 4,
+   "name": "(Unf) Battle Potion",
+   "levelRequired": 40,
+   "successXP": 40,
+   "failXP": 4,
+   "input": "battle_root",
+   "output": "unf_battle_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 4,
+   "name": "(Unf) Eagle Potion",
+   "levelRequired": 40,
+   "successXP": 40,
+   "failXP": 4,
+   "input": "eagle_seed",
+   "output": "unf_eagle_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 4,
+   "name": "(Unf) Arcane Potion",
+   "levelRequired": 40,
+   "successXP": 40,
+   "failXP": 4,
+   "input": "arcane_bud",
+   "output": "unf_arcane_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 4,
+   "name": "(Unf) Barrier Potion",
+   "levelRequired": 40,
+   "successXP": 40,
+   "failXP": 4,
+   "input": "barrier_leaf",
+   "output": "unf_barrier_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 5,
+   "name": "Serene Potion",
+   "levelRequired": 50,
+   "successXP": 56,
+   "failXP": 5,
+   "input": "serene_bloom",
+   "output": "serene_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 6,
+   "name": "(Unf) Fleet Potion",
+   "levelRequired": 60,
+   "successXP": 80,
+   "failXP": 8,
+   "input": "fleet_stem",
+   "output": "unf_fleet_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 8,
+   "name": "(Unf) War Potion",
+   "levelRequired": 80,
+   "successXP": 160,
+   "failXP": 16,
+   "input": "war_root",
+   "output": "unf_war_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 8,
+   "name": "(Unf) Condor Potion",
+   "levelRequired": 80,
+   "successXP": 160,
+   "failXP": 16,
+   "input": "condor_seed",
+   "output": "unf_condor_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 8,
+   "name": "(Unf) Cosmic Potion",
+   "levelRequired": 80,
+   "successXP": 160,
+   "failXP": 16,
+   "input": "cosmic_bud",
+   "output": "unf_cosmic_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 8,
+   "name": "(Unf) Fortress Potion",
+   "levelRequired": 80,
+   "successXP": 160,
+   "failXP": 16,
+   "input": "fortress_leaf",
+   "output": "unf_fortress_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 8,
+   "name": "Tranquil Potion",
+   "levelRequired": 80,
+   "successXP": 160,
+   "failXP": 16,
+   "input": "tranquil_bloom",
+   "output": "tranquil_potion"
+  },
+  {
+   "skill": "brew",
+   "type": "processing",
+   "tier": 9,
+   "name": "(Unf) Haste Potion",
+   "levelRequired": 90,
+   "successXP": 226,
+   "failXP": 22,
+   "input": "haste_stem",
+   "output": "unf_haste_potion"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 0,
+   "name": "Shrimp",
+   "levelRequired": 1,
+   "successXP": 9,
+   "failXP": 1,
+   "input": "raw_shrimp",
+   "output": "shrimp"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 1,
+   "name": "Perch",
+   "levelRequired": 10,
+   "successXP": 13,
+   "failXP": 1,
+   "input": "raw_perch",
+   "output": "perch"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 2,
+   "name": "Crab",
+   "levelRequired": 20,
+   "successXP": 19,
+   "failXP": 1,
+   "input": "raw_crab",
+   "output": "crab"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 3,
+   "name": "Lobster",
+   "levelRequired": 30,
+   "successXP": 27,
+   "failXP": 2,
+   "input": "raw_lobster",
+   "output": "lobster"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 4,
+   "name": "Squid",
+   "levelRequired": 40,
+   "successXP": 38,
+   "failXP": 3,
+   "input": "raw_squid",
+   "output": "squid"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 5,
+   "name": "Octopus",
+   "levelRequired": 50,
+   "successXP": 54,
+   "failXP": 5,
+   "input": "raw_octopus",
+   "output": "octopus"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 6,
+   "name": "Manta",
+   "levelRequired": 60,
+   "successXP": 76,
+   "failXP": 7,
+   "input": "raw_manta",
+   "output": "manta"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 7,
+   "name": "Stinger",
+   "levelRequired": 70,
+   "successXP": 108,
+   "failXP": 10,
+   "input": "raw_stinger",
+   "output": "stinger"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 8,
+   "name": "Jelly",
+   "levelRequired": 80,
+   "successXP": 153,
+   "failXP": 15,
+   "input": "raw_jelly",
+   "output": "jelly"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 9,
+   "name": "Shark",
+   "levelRequired": 90,
+   "successXP": 217,
+   "failXP": 21,
+   "input": "raw_shark",
+   "output": "shark"
+  },
+  {
+   "skill": "cook",
+   "type": "processing",
+   "tier": 10,
+   "name": "Whale",
+   "levelRequired": 99,
+   "successXP": 307,
+   "failXP": 30,
+   "input": "raw_whale",
+   "output": "whale"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 0,
+   "name": "Leather Strips",
+   "levelRequired": 1,
+   "successXP": 8,
+   "failXP": 1,
+   "input": "leather",
+   "output": "leather_strips"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 1,
+   "name": "Linen Thread",
+   "levelRequired": 10,
+   "successXP": 12,
+   "failXP": 1,
+   "input": "linen",
+   "output": "linen_thread"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 2,
+   "name": "Silk Thread",
+   "levelRequired": 20,
+   "successXP": 17,
+   "failXP": 1,
+   "input": "silk",
+   "output": "silk_thread"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 3,
+   "name": "Tanned Hide",
+   "levelRequired": 30,
+   "successXP": 24,
+   "failXP": 2,
+   "input": "hide",
+   "output": "tanned_hide"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 4,
+   "name": "Cured Fur",
+   "levelRequired": 40,
+   "successXP": 35,
+   "failXP": 3,
+   "input": "fur",
+   "output": "cured_fur"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 5,
+   "name": "Scaled Plates",
+   "levelRequired": 50,
+   "successXP": 49,
+   "failXP": 4,
+   "input": "scales",
+   "output": "scaled_plates"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 6,
+   "name": "Dragonhide Plates",
+   "levelRequired": 60,
+   "successXP": 70,
+   "failXP": 7,
+   "input": "dragonhide",
+   "output": "dragonhide_plates"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 7,
+   "name": "Chitin Plates",
+   "levelRequired": 70,
+   "successXP": 99,
+   "failXP": 9,
+   "input": "chitin",
+   "output": "chitin_plates"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 8,
+   "name": "Moonweave Cloth",
+   "levelRequired": 80,
+   "successXP": 140,
+   "failXP": 14,
+   "input": "moonweave",
+   "output": "moonweave_cloth"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 9,
+   "name": "Starspun Cloth",
+   "levelRequired": 90,
+   "successXP": 198,
+   "failXP": 19,
+   "input": "starspun",
+   "output": "starspun_cloth"
+  },
+  {
+   "skill": "craft",
+   "type": "processing",
+   "tier": 10,
+   "name": "Voidcloth Weave",
+   "levelRequired": 99,
+   "successXP": 280,
+   "failXP": 28,
+   "input": "voidcloth",
+   "output": "voidcloth_weave"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 0,
+   "name": "Rocks",
+   "levelRequired": 1,
+   "successXP": 9,
+   "failXP": 1,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 1,
+   "name": "Trails",
+   "levelRequired": 10,
+   "successXP": 13,
+   "failXP": 1,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 2,
+   "name": "Burrows",
+   "levelRequired": 20,
+   "successXP": 18,
+   "failXP": 1,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 3,
+   "name": "Passages",
+   "levelRequired": 30,
+   "successXP": 26,
+   "failXP": 2,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 4,
+   "name": "Fossils",
+   "levelRequired": 40,
+   "successXP": 37,
+   "failXP": 3,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 5,
+   "name": "Springs",
+   "levelRequired": 50,
+   "successXP": 52,
+   "failXP": 5,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 6,
+   "name": "Caverns",
+   "levelRequired": 60,
+   "successXP": 74,
+   "failXP": 7,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 7,
+   "name": "Ruins",
+   "levelRequired": 70,
+   "successXP": 104,
+   "failXP": 10,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 8,
+   "name": "Geysers",
+   "levelRequired": 80,
+   "successXP": 148,
+   "failXP": 14,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 9,
+   "name": "Rifts",
+   "levelRequired": 90,
+   "successXP": 209,
+   "failXP": 20,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "discover",
+   "type": "processing",
+   "tier": 10,
+   "name": "Relics",
+   "levelRequired": 99,
+   "successXP": 296,
+   "failXP": 29,
+   "input": "scrap_loot",
+   "output": "scrap_loot"
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Skirmish Root",
+   "levelRequired": 1,
+   "successXP": 11,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Hawk Seed",
+   "levelRequired": 1,
+   "successXP": 11,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Mystic Bud",
+   "levelRequired": 1,
+   "successXP": 11,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Shell Leaf",
+   "levelRequired": 1,
+   "successXP": 11,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 2,
+   "name": "Calm Bloom",
+   "levelRequired": 20,
+   "successXP": 22,
+   "failXP": 2,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 3,
+   "name": "Swift Stem",
+   "levelRequired": 30,
+   "successXP": 32,
+   "failXP": 3,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Battle Root",
+   "levelRequired": 40,
+   "successXP": 45,
+   "failXP": 4,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Eagle Seed",
+   "levelRequired": 40,
+   "successXP": 45,
+   "failXP": 4,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Arcane Bud",
+   "levelRequired": 40,
+   "successXP": 45,
+   "failXP": 4,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Barrier Leaf",
+   "levelRequired": 40,
+   "successXP": 45,
+   "failXP": 4,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 5,
+   "name": "Serene Bloom",
+   "levelRequired": 50,
+   "successXP": 64,
+   "failXP": 6,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 6,
+   "name": "Fleet Stem",
+   "levelRequired": 60,
+   "successXP": 91,
+   "failXP": 9,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 8,
+   "name": "War Root",
+   "levelRequired": 80,
+   "successXP": 183,
+   "failXP": 18,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Condor Seed",
+   "levelRequired": 80,
+   "successXP": 183,
+   "failXP": 18,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Cosmic Bud",
+   "levelRequired": 80,
+   "successXP": 183,
+   "failXP": 18,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Fortress Leaf",
+   "levelRequired": 80,
+   "successXP": 183,
+   "failXP": 18,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Tranquil Bloom",
+   "levelRequired": 80,
+   "successXP": 183,
+   "failXP": 18,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "farm",
+   "type": "gathering",
+   "tier": 9,
+   "name": "Haste Stem",
+   "levelRequired": 90,
+   "successXP": 259,
+   "failXP": 25,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Raw Shrimp",
+   "levelRequired": 1,
+   "successXP": 8,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 1,
+   "name": "Raw Perch",
+   "levelRequired": 10,
+   "successXP": 12,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 2,
+   "name": "Raw Crab",
+   "levelRequired": 20,
+   "successXP": 17,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 3,
+   "name": "Raw Lobster",
+   "levelRequired": 30,
+   "successXP": 25,
+   "failXP": 2,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Raw Squid",
+   "levelRequired": 40,
+   "successXP": 35,
+   "failXP": 3,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 5,
+   "name": "Raw Octopus",
+   "levelRequired": 50,
+   "successXP": 50,
+   "failXP": 5,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 6,
+   "name": "Raw Manta",
+   "levelRequired": 60,
+   "successXP": 71,
+   "failXP": 7,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 7,
+   "name": "Raw Stinger",
+   "levelRequired": 70,
+   "successXP": 101,
+   "failXP": 10,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Raw Jelly",
+   "levelRequired": 80,
+   "successXP": 143,
+   "failXP": 14,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 9,
+   "name": "Raw Shark",
+   "levelRequired": 90,
+   "successXP": 202,
+   "failXP": 20,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "fish",
+   "type": "gathering",
+   "tier": 10,
+   "name": "Raw Whale",
+   "levelRequired": 99,
+   "successXP": 286,
+   "failXP": 28,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Leather",
+   "levelRequired": 1,
+   "successXP": 9,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 1,
+   "name": "Linen",
+   "levelRequired": 10,
+   "successXP": 12,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 2,
+   "name": "Silk",
+   "levelRequired": 20,
+   "successXP": 18,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 3,
+   "name": "Hide",
+   "levelRequired": 30,
+   "successXP": 25,
+   "failXP": 2,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Fur",
+   "levelRequired": 40,
+   "successXP": 36,
+   "failXP": 3,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 5,
+   "name": "Scales",
+   "levelRequired": 50,
+   "successXP": 51,
+   "failXP": 5,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 6,
+   "name": "Dragonhide",
+   "levelRequired": 60,
+   "successXP": 73,
+   "failXP": 7,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 7,
+   "name": "Chitin",
+   "levelRequired": 70,
+   "successXP": 103,
+   "failXP": 10,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Moonweave",
+   "levelRequired": 80,
+   "successXP": 146,
+   "failXP": 14,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 9,
+   "name": "Starspun",
+   "levelRequired": 90,
+   "successXP": 207,
+   "failXP": 20,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "forage",
+   "type": "gathering",
+   "tier": 10,
+   "name": "Voidcloth",
+   "levelRequired": 99,
+   "successXP": 293,
+   "failXP": 29,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 0,
+   "name": "Charged Dim Essence",
+   "levelRequired": 1,
+   "successXP": 8,
+   "failXP": 1,
+   "input": "dim_essence",
+   "output": "charged_dim_essence"
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 1,
+   "name": "Charged Faint Essence",
+   "levelRequired": 10,
+   "successXP": 11,
+   "failXP": 1,
+   "input": "faint_essence",
+   "output": "charged_faint_essence"
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 2,
+   "name": "Charged Pale Essence",
+   "levelRequired": 20,
+   "successXP": 16,
+   "failXP": 1,
+   "input": "pale_essence",
+   "output": "charged_pale_essence"
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 3,
+   "name": "Charged Bright Essence",
+   "levelRequired": 30,
+   "successXP": 23,
+   "failXP": 2,
+   "input": "bright_essence",
+   "output": "charged_bright_essence"
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 4,
+   "name": "Charged Glowing Essence",
+   "levelRequired": 40,
+   "successXP": 33,
+   "failXP": 3,
+   "input": "glowing_essence",
+   "output": "charged_glowing_essence"
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 5,
+   "name": "Charged Radiant Essence",
+   "levelRequired": 50,
+   "successXP": 46,
+   "failXP": 4,
+   "input": "radiant_essence",
+   "output": "charged_radiant_essence"
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 6,
+   "name": "Charged Blazing Essence",
+   "levelRequired": 60,
+   "successXP": 66,
+   "failXP": 6,
+   "input": "blazing_essence",
+   "output": "charged_blazing_essence"
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 7,
+   "name": "Charged Prismatic Essence",
+   "levelRequired": 70,
+   "successXP": 93,
+   "failXP": 9,
+   "input": "prismatic_essence",
+   "output": "charged_prismatic_essence"
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 8,
+   "name": "Charged Astral Essence",
+   "levelRequired": 80,
+   "successXP": 132,
+   "failXP": 13,
+   "input": "astral_essence",
+   "output": "charged_astral_essence"
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 9,
+   "name": "Charged Celestial Essence",
+   "levelRequired": 90,
+   "successXP": 187,
+   "failXP": 18,
+   "input": "celestial_essence",
+   "output": "charged_celestial_essence"
+  },
+  {
+   "skill": "imbue",
+   "type": "processing",
+   "tier": 10,
+   "name": "Charged Divine Essence",
+   "levelRequired": 99,
+   "successXP": 265,
+   "failXP": 26,
+   "input": "divine_essence",
+   "output": "charged_divine_essence"
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Dim Essence",
+   "levelRequired": 1,
+   "successXP": 8,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 1,
+   "name": "Faint Essence",
+   "levelRequired": 10,
+   "successXP": 12,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 2,
+   "name": "Pale Essence",
+   "levelRequired": 20,
+   "successXP": 17,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 3,
+   "name": "Bright Essence",
+   "levelRequired": 30,
+   "successXP": 24,
+   "failXP": 2,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Glowing Essence",
+   "levelRequired": 40,
+   "successXP": 34,
+   "failXP": 3,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 5,
+   "name": "Radiant Essence",
+   "levelRequired": 50,
+   "successXP": 48,
+   "failXP": 4,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 6,
+   "name": "Blazing Essence",
+   "levelRequired": 60,
+   "successXP": 68,
+   "failXP": 6,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 7,
+   "name": "Prismatic Essence",
+   "levelRequired": 70,
+   "successXP": 96,
+   "failXP": 9,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Astral Essence",
+   "levelRequired": 80,
+   "successXP": 136,
+   "failXP": 13,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 9,
+   "name": "Celestial Essence",
+   "levelRequired": 90,
+   "successXP": 192,
+   "failXP": 19,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "invoke",
+   "type": "gathering",
+   "tier": 10,
+   "name": "Divine Essence",
+   "levelRequired": 99,
+   "successXP": 272,
+   "failXP": 27,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Copper Ore",
+   "levelRequired": 1,
+   "successXP": 8,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 1,
+   "name": "Tin Ore",
+   "levelRequired": 10,
+   "successXP": 12,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 2,
+   "name": "Iron Ore",
+   "levelRequired": 20,
+   "successXP": 17,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 3,
+   "name": "Aluminum Ore",
+   "levelRequired": 30,
+   "successXP": 24,
+   "failXP": 2,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Mithril Ore",
+   "levelRequired": 40,
+   "successXP": 34,
+   "failXP": 3,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 5,
+   "name": "Titanium Ore",
+   "levelRequired": 50,
+   "successXP": 49,
+   "failXP": 4,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 6,
+   "name": "Platinum Ore",
+   "levelRequired": 60,
+   "successXP": 69,
+   "failXP": 6,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 7,
+   "name": "Iridium Ore",
+   "levelRequired": 70,
+   "successXP": 98,
+   "failXP": 9,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Tungsten Ore",
+   "levelRequired": 80,
+   "successXP": 139,
+   "failXP": 13,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 9,
+   "name": "Obsidian Ore",
+   "levelRequired": 90,
+   "successXP": 197,
+   "failXP": 19,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "mine",
+   "type": "gathering",
+   "tier": 10,
+   "name": "Starfallen Ore",
+   "levelRequired": 99,
+   "successXP": 279,
+   "failXP": 27,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Highwaymen",
+   "levelRequired": 1,
+   "successXP": 9,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 1,
+   "name": "Pickpockets",
+   "levelRequired": 10,
+   "successXP": 13,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 2,
+   "name": "Muggers",
+   "levelRequired": 20,
+   "successXP": 19,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 3,
+   "name": "Bandits",
+   "levelRequired": 30,
+   "successXP": 27,
+   "failXP": 2,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Smugglers",
+   "levelRequired": 40,
+   "successXP": 39,
+   "failXP": 3,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 5,
+   "name": "Enforcers",
+   "levelRequired": 50,
+   "successXP": 55,
+   "failXP": 5,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 6,
+   "name": "Brokers",
+   "levelRequired": 60,
+   "successXP": 78,
+   "failXP": 7,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 7,
+   "name": "Pirates",
+   "levelRequired": 70,
+   "successXP": 110,
+   "failXP": 11,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Barons",
+   "levelRequired": 80,
+   "successXP": 156,
+   "failXP": 15,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 9,
+   "name": "Phantoms",
+   "levelRequired": 90,
+   "successXP": 221,
+   "failXP": 22,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "plunder",
+   "type": "gathering",
+   "tier": 10,
+   "name": "Syndicate Bosses",
+   "levelRequired": 99,
+   "successXP": 313,
+   "failXP": 31,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 0,
+   "name": "Copper Bar",
+   "levelRequired": 1,
+   "successXP": 8,
+   "failXP": 1,
+   "input": "copper_ore",
+   "output": "copper_bar"
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 1,
+   "name": "Tin Bar",
+   "levelRequired": 10,
+   "successXP": 11,
+   "failXP": 1,
+   "input": "tin_ore",
+   "output": "tin_bar"
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 2,
+   "name": "Iron Bar",
+   "levelRequired": 20,
+   "successXP": 16,
+   "failXP": 1,
+   "input": "iron_ore",
+   "output": "iron_bar"
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 3,
+   "name": "Aluminum Bar",
+   "levelRequired": 30,
+   "successXP": 22,
+   "failXP": 2,
+   "input": "aluminum_ore",
+   "output": "aluminum_bar"
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 4,
+   "name": "Mithril Bar",
+   "levelRequired": 40,
+   "successXP": 32,
+   "failXP": 3,
+   "input": "mithril_ore",
+   "output": "mithril_bar"
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 5,
+   "name": "Titanium Bar",
+   "levelRequired": 50,
+   "successXP": 45,
+   "failXP": 4,
+   "input": "titanium_ore",
+   "output": "titanium_bar"
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 6,
+   "name": "Platinum Bar",
+   "levelRequired": 60,
+   "successXP": 64,
+   "failXP": 6,
+   "input": "platinum_ore",
+   "output": "platinum_bar"
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 7,
+   "name": "Iridium Bar",
+   "levelRequired": 70,
+   "successXP": 91,
+   "failXP": 9,
+   "input": "iridium_ore",
+   "output": "iridium_bar"
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 8,
+   "name": "Tungsten Bar",
+   "levelRequired": 80,
+   "successXP": 129,
+   "failXP": 12,
+   "input": "tungsten_ore",
+   "output": "tungsten_bar"
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 9,
+   "name": "Obsidian Bar",
+   "levelRequired": 90,
+   "successXP": 183,
+   "failXP": 18,
+   "input": "obsidian_ore",
+   "output": "obsidian_bar"
+  },
+  {
+   "skill": "smith",
+   "type": "processing",
+   "tier": 10,
+   "name": "Starfallen Bar",
+   "levelRequired": 99,
+   "successXP": 259,
+   "failXP": 25,
+   "input": "starfallen_ore",
+   "output": "starfallen_bar"
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 0,
+   "name": "Jumping Jacks",
+   "levelRequired": 1,
+   "successXP": 8,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 1,
+   "name": "Squats",
+   "levelRequired": 10,
+   "successXP": 11,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 2,
+   "name": "Sit-ups",
+   "levelRequired": 20,
+   "successXP": 16,
+   "failXP": 1,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 3,
+   "name": "Pushups",
+   "levelRequired": 30,
+   "successXP": 22,
+   "failXP": 2,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 4,
+   "name": "Lunges",
+   "levelRequired": 40,
+   "successXP": 32,
+   "failXP": 3,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 5,
+   "name": "Burpees",
+   "levelRequired": 50,
+   "successXP": 45,
+   "failXP": 4,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 6,
+   "name": "Pullups",
+   "levelRequired": 60,
+   "successXP": 64,
+   "failXP": 6,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 7,
+   "name": "Box Jumps",
+   "levelRequired": 70,
+   "successXP": 90,
+   "failXP": 9,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 8,
+   "name": "Muscle-ups",
+   "levelRequired": 80,
+   "successXP": 128,
+   "failXP": 12,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 9,
+   "name": "Handstand Pushups",
+   "levelRequired": 90,
+   "successXP": 181,
+   "failXP": 18,
+   "input": null,
+   "output": null
+  },
+  {
+   "skill": "vigor",
+   "type": "gathering",
+   "tier": 10,
+   "name": "Planche Holds",
+   "levelRequired": 99,
+   "successXP": 256,
+   "failXP": 25,
+   "input": null,
+   "output": null
+  }
+ ],
+ "skillDeps": [
+  {
+   "processSkill": "brew",
+   "needsSkill": "farm",
+   "recipes": 18,
+   "kind": "input material"
+  },
+  {
+   "processSkill": "cook",
+   "needsSkill": "fish",
+   "recipes": 11,
+   "kind": "input material"
+  },
+  {
+   "processSkill": "craft",
+   "needsSkill": "forage",
+   "recipes": 11,
+   "kind": "input material"
+  },
+  {
+   "processSkill": "imbue",
+   "needsSkill": "invoke",
+   "recipes": 11,
+   "kind": "input material"
+  },
+  {
+   "processSkill": "smith",
+   "needsSkill": "mine",
+   "recipes": 11,
+   "kind": "input material"
+  }
+ ],
+ "xpTable": {
+  "xpForLevel": {
+   "1": 0,
+   "2": 317,
+   "3": 667,
+   "4": 1054,
+   "5": 1481,
+   "6": 1953,
+   "7": 2474,
+   "8": 3049,
+   "9": 3684,
+   "10": 4385,
+   "11": 5159,
+   "12": 6014,
+   "13": 6958,
+   "14": 8000,
+   "15": 9150,
+   "16": 10420,
+   "17": 11822,
+   "18": 13371,
+   "19": 15081,
+   "20": 16969,
+   "21": 19053,
+   "22": 21354,
+   "23": 23895,
+   "24": 26700,
+   "25": 29798,
+   "26": 33218,
+   "27": 36994,
+   "28": 41163,
+   "29": 45766,
+   "30": 50848,
+   "31": 56459,
+   "32": 62655,
+   "33": 69495,
+   "34": 77048,
+   "35": 85387,
+   "36": 94594,
+   "37": 104759,
+   "38": 115982,
+   "39": 128374,
+   "40": 142055,
+   "41": 157161,
+   "42": 173839,
+   "43": 192253,
+   "44": 212584,
+   "45": 235031,
+   "46": 259815,
+   "47": 287178,
+   "48": 317390,
+   "49": 350746,
+   "50": 387574,
+   "51": 428236,
+   "52": 473130,
+   "53": 522698,
+   "54": 577426,
+   "55": 637851,
+   "56": 704565,
+   "57": 778223,
+   "58": 859548,
+   "59": 949338,
+   "60": 1048475,
+   "61": 1157931,
+   "62": 1278780,
+   "63": 1412208,
+   "64": 1559524,
+   "65": 1722174,
+   "66": 1901754,
+   "67": 2100027,
+   "68": 2318938,
+   "69": 2560635,
+   "70": 2827490,
+   "71": 3122122,
+   "72": 3447422,
+   "73": 3806582,
+   "74": 4203127,
+   "75": 4640948,
+   "76": 5124342,
+   "77": 5658052,
+   "78": 6247316,
+   "79": 6897916,
+   "80": 7616236,
+   "81": 8409326,
+   "82": 9284968,
+   "83": 10251755,
+   "84": 11319175,
+   "85": 12497702,
+   "86": 13798901,
+   "87": 15235541,
+   "88": 16821720,
+   "89": 18573004,
+   "90": 20506578,
+   "91": 22641417,
+   "92": 24998470,
+   "93": 27600867,
+   "94": 30474146,
+   "95": 33646504,
+   "96": 37149071,
+   "97": 41016218,
+   "98": 45285895,
+   "99": 50000000,
+   "100": 55204475,
+   "101": 60950682,
+   "102": 67295008,
+   "103": 74299712,
+   "104": 82033533,
+   "105": 90572363,
+   "106": 99999996,
+   "107": 110408947,
+   "108": 121901361,
+   "109": 134590014,
+   "110": 148599423,
+   "111": 164067066,
+   "112": 181144728,
+   "113": 199999996,
+   "114": 220817899,
+   "115": 243802728,
+   "116": 269180036,
+   "117": 297198856,
+   "118": 328134141,
+   "119": 362289465,
+   "120": 400000000
+  }
+ },
+ "gaps": [
+  {
+   "rank": 1,
+   "gap": "Marginal XP/h value of each owned/missing source per skill",
+   "why": "optimizer needs d(XP/h)/d(source) to rank unlock chases",
+   "close": "compute by differentiating the extracted formulas per skill (no new data); verify against bridge bonusOf() for the reference account",
+   "effort": "S"
+  },
+  {
+   "rank": 2,
+   "gap": "Drop rates for raid rares outside Fortress and per-wave Fortress rare-drop EV",
+   "why": "time-to-unlock is the cost side of every unlock; without it chase order cannot be ranked",
+   "close": "log drops via the plugin (option log style) and fit; Fortress formula constants GAUNTLET_RARE_* are known, wave-band mapping needs 1 verification run",
+   "effort": "M"
+  },
+  {
+   "rank": 3,
+   "gap": "Fortress/Delve survival vs supply model (food, potion, Fishing/Cooking level -> wave reached)",
+   "why": "user hypothesis: Fishing+Cooking enable deeper waves whose rewards help every skill",
+   "close": "research-fortress-and-dps.md has partial data; gather wave-reached vs food tier from logged runs",
+   "effort": "L"
+  },
+  {
+   "rank": 4,
+   "gap": "Collection-log group totals for chest / quest / task-completion entries; linearity of Collector scaling",
+   "why": "Collector gives ~10% XP and 7 other stats; the 2368 total is known but only 1620 entries are groupable offline",
+   "close": "read Y collection registry through the bridge in one read-only probe",
+   "effort": "S"
+  },
+  {
+   "rank": 5,
+   "gap": "Potion activation mechanism and value-for-cost",
+   "why": "user asked \"can we activate / is it worth it\"",
+   "close": "one controlled activation test + Brew recipe input cost from activities/brew.json priced by items.json value",
+   "effort": "M"
+  },
+  {
+   "rank": 6,
+   "gap": "Vigor +0.82 s anomaly in the duration model",
+   "why": "prog.vigor is the user lead-skill hypothesis; model must match the game",
+   "close": "compare speed() breakdown vs formula at two Vigor levels",
+   "effort": "S"
+  },
+  {
+   "rank": 7,
+   "gap": "Delve XP per damage and what a Delve hour is worth in levels",
+   "why": "to compare Delve time against skilling time",
+   "close": "log XP delta per run in the option log",
+   "effort": "M"
+  },
+  {
+   "rank": 8,
+   "gap": "Server-side combat stats (attackSpeedPct, corruptChancePct) and gear value",
+   "why": "combat-tool value depends on them",
+   "close": "read from bridge shape() on G.combat",
+   "effort": "M"
+  },
+  {
+   "rank": 9,
+   "gap": "Telescope drop trigger, Globe/Quest cape sources, Trader Charm value",
+   "why": "small contributors",
+   "close": "grep server-side docs / observe",
+   "effort": "S"
+  },
+  {
+   "rank": 10,
+   "gap": "Events, clan bonuses, prestige",
+   "why": "no evidence they exist",
+   "close": "ask the game dev or observe over time",
+   "effort": "S"
+  }
+ ],
+ "interactions": {
+  "names": [
+   "Tools (XP)",
+   "Medallions/Compass/Telescope",
+   "Pets & Capes",
+   "Collector",
+   "Alms+Luck perk",
+   "Fortress rewards",
+   "Potions",
+   "Vigor",
+   "Levels",
+   "Levers",
+   "Movement",
+   "Action sources"
+  ],
+  "cells": {
+   "Tools (XP)": {
+    "Tools (XP)": "self",
+    "Pets & Capes": "additive: same pool",
+    "Collector": "additive",
+    "Action sources": "each tool = +1 source",
+    "Vigor": "both cut time toward 2 s floor (diminishing)"
+   },
+   "Medallions/Compass/Telescope": {
+    "Tools (XP)": "additive",
+    "Pets & Capes": "additive",
+    "Movement": "compass/telescope move %"
+   },
+   "Pets & Capes": {
+    "Action sources": "+1 source each",
+    "Tools (XP)": "additive"
+   },
+   "Collector": {
+    "Tools (XP)": "additive",
+    "Action sources": "success/double/save lines",
+    "Vigor": "action time -1 s at 100%"
+   },
+   "Alms+Luck perk": {
+    "Tools (XP)": "additive",
+    "Potions": "alms level also raises potion efficiency"
+   },
+   "Fortress rewards": {
+    "Tools (XP)": "tools themselves from raids",
+    "Medallions/Compass/Telescope": "medallions via raids",
+    "Action sources": "banners/ledgers/beacons are sources",
+    "Movement": "swift beacons",
+    "Levels": "wave depth gated by Fishing/Cooking/combat levels"
+   },
+   "Potions": {
+    "Movement": "movement potion +15-50%",
+    "Fortress rewards": "combat potions raise wave reached",
+    "Levels": "none"
+   },
+   "Vigor": {
+    "Action sources": "flat time cut interacts with floor",
+    "Levels": "raises XP/h of all skilling"
+   },
+   "Levels": {
+    "Tools (XP)": "level gates the tier you can do",
+    "Action sources": "level-over adds success",
+    "Fortress rewards": "combat/fishing/cooking levels set reachable wave",
+    "Potions": "Brew level gates potion tier"
+   },
+   "Levers": {
+    "Levels": "steers which skill gets rolled",
+    "Tools (XP)": "none (separate axis)"
+   },
+   "Movement": {
+    "Levels": "walking share of task time lowers effective XP/h",
+    "Potions": "movement potions"
+   },
+   "Action sources": {
+    "Tools (XP)": "success/double/save are separate from XP%",
+    "Vigor": "shared 2 s floor"
+   }
+  }
+ },
+ "calcDefaults": {
+  "label": "Reference account read live 2026-12-02 (account not identified)",
+  "levels": {
+   "alms": 87,
+   "luck": 83,
+   "fish": 77,
+   "vigor": 77,
+   "cook": 76,
+   "brew": 76,
+   "mine": 72,
+   "smith": 73,
+   "slay": 74
+  },
+  "talents": {
+   "skillingXpPct": 4.25,
+   "globalXpPct": 3,
+   "moveSpeedPct": 4.25,
+   "successPct": 3.25,
+   "doubleGatherPct": 5,
+   "saveMaterialPct": 1,
+   "actionTimeSec": 0.57
+  },
+  "collector": {
+   "owned": 1064,
+   "total": 2368
+  }
+ },
+ "constants": {
+  "LEVER_BASE": 1.25,
+  "MIN_ACTION_DURATION": 2,
+  "DURATION_REDUCTION_PER_SOURCE": 0.1,
+  "MAX_DURATION_REDUCTION_SOURCES": 8,
+  "SUCCESS_BASE": 70,
+  "SUCCESS_PER_LEVEL_OVER": 1,
+  "SUCCESS_PER_SOURCE": 1,
+  "SUCCESS_OVERFLOW_SPEED_PER_PCT": 0.05,
+  "VIGOR_PER_LEVEL": 0.005,
+  "DOUBLE_GATHER_PER_SOURCE": 0.01,
+  "MAX_DOUBLE_GATHER": 0.85,
+  "MATERIAL_SAVE_PER_SOURCE": 0.005,
+  "MAX_MATERIAL_SAVE": 0.55,
+  "TOOL_TIER_BONUSES": [
+   0.005,
+   0.01,
+   0.015,
+   0.02,
+   0.025
+  ],
+  "COMBAT_TOOL_TIER_BONUSES": [
+   0.01,
+   0.02,
+   0.03,
+   0.04,
+   0.05
+  ],
+  "LANTERN_XP_BONUSES": [
+   0.005,
+   0.01,
+   0.015,
+   0.02,
+   0.025
+  ],
+  "TOOL_DURATION_REDUCTIONS": [
+   0.1,
+   0.1,
+   0.2,
+   0.3,
+   0.4
+  ],
+  "MEDALLION_XP_BONUSES": [
+   0.0025,
+   0.005,
+   0.0075,
+   0.01,
+   0.0125
+  ],
+  "COMPASS_ALL_XP_BONUS_PER": 0.0025,
+  "CAPE_PET_XP_BASE": 0.0025,
+  "CAPE_PET_XP_UPGRADED": 0.005,
+  "COLLECTOR_MAX_XP": 0.1,
+  "BEACON_XP_BONUS": 0.0025,
+  "GAUNTLET_MILESTONE_XP_PER_TIER": 0.0025,
+  "TELESCOPE_XP_BONUS_PER": 0.0025,
+  "TELESCOPE_SHINY_XP_BONUS_PER": 0.005,
+  "ALMS_LUCK_PERK_XP_TIERS": [
+   {
+    "level": 25,
+    "bonus": 0.01
+   },
+   {
+    "level": 50,
+    "bonus": 0.02
+   },
+   {
+    "level": 75,
+    "bonus": 0.03
+   },
+   {
+    "level": 100,
+    "bonus": 0.04
+   },
+   {
+    "level": 120,
+    "bonus": 0.05
+   }
+  ],
+  "TASK_OVERHEAD_SEC": 60,
+  "DEFAULT_GATHER_QUANTITY": 60
+ }
+}

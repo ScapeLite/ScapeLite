@@ -19,6 +19,13 @@
   const CHECKS = [];
   const addCheck = (def) => CHECKS.push(def);
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  // Merge a snapshot with a fresh read, keeping the larger number everywhere (a number is a count or a first-got time, a pair is [normal, shiny]); nothing already seen drops out.
+  const mergeMax = (old, now) => {
+    const out = {}, one = (a, b) => (Array.isArray(a) || Array.isArray(b) ? [0, 1].map((i) => Math.max(Number(a && a[i]) || 0, Number(b && b[i]) || 0)) : Math.max(Number(a) || 0, Number(b) || 0));
+    Object.keys(old || {}).forEach((k) => { out[k] = old[k]; });
+    Object.keys(now || {}).forEach((k) => { out[k] = one(out[k], now[k]); });
+    return out;
+  };
   let idleSince = 0, fullPolls = 0, prevPots = null;
 
   // Events (Halloween and every later one: the game has one generic holiday system). A new event, a changed state of your own part, and the days left.
@@ -116,7 +123,7 @@
     return [{ key: 'craft-new', text: plural(names.length, 'craftable item', 'craftable items') + ' not in your collection yet', sub: names.slice(0, 3).join(', ') + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') + '. One craft of each logs it.', sig: names.join('|'), tabs: first ? [first.skill] : [...skills], dest: first ? ({ smith: 'Smithing', craft: 'Crafting', imbue: 'Imbuing', brew: 'Brewing' }[first.skill] || 'Crafting') : 'Crafting', find: first ? { tab: first.skill, name: first.name } : null, tag: 'Craft it here' }];
   } });
   addCheck({ id: 'Pets', event: true, icon: '\uD83D\uDC3E', label: 'Pets and lucky tools', check: (b) => {
-    const d = b.dropState && b.dropState(); if (!d) return [];
+    const d = b.dropState && b.dropState(); if (!d || !(d.totalXp > 0)) return [];   // the game has not loaded the character yet: an empty read must never become the baseline
     const out = [], first = !snap.pets;
     const pets = {}, lucky = {};
     (d.pets || []).forEach((p) => { pets[p.skill] = [p.normal || 0, p.shiny || 0]; });
@@ -125,17 +132,17 @@
       (d.pets || []).forEach((p) => { const o = snap.pets[p.skill] || [0, 0]; if ((p.shiny || 0) > o[1]) out.push({ key: 'pet-s-' + p.skill + '-' + p.shiny, text: 'SHINY ' + p.name + ' pet!', sub: 'A shiny pet dropped.', open: '__ccDropLuck', dest: 'Drop Luck' }); else if ((p.normal || 0) > o[0]) out.push({ key: 'pet-' + p.skill + '-' + p.normal, text: 'New ' + p.name + ' pet!', sub: 'A pet dropped.', open: '__ccDropLuck', dest: 'Drop Luck' }); });
       (d.lucky || []).forEach((l) => { const o = snap.lucky[l.skill] || [0, 0]; if (l.shinyOwned && !o[1]) out.push({ key: 'lucky-s-' + l.skill, text: 'SHINY ' + l.name + '!', sub: 'A shiny lucky tool dropped.', open: '__ccDropLuck', dest: 'Drop Luck', itemId: l.sid || '' }); else if (l.owned && !o[0]) out.push({ key: 'lucky-' + l.skill, text: l.name + '!', sub: 'A lucky tool dropped.', open: '__ccDropLuck', dest: 'Drop Luck', itemId: l.id || '' }); });
     }
-    snap.pets = pets; snap.lucky = lucky;
+    snap.pets = mergeMax(snap.pets, pets); snap.lucky = mergeMax(snap.lucky, lucky);   // what was seen once is never forgotten, so a half-loaded read can not re-announce it later
     return out;
   } });
   addCheck({ id: 'Rare', event: true, icon: '\uD83D\uDC8E', label: 'Very rare drops', check: (b) => {
-    const d = b.dropState && b.dropState(); if (!d) return [];
-    const min = Math.max(2, Number(setting('alertRareMin', 500)) || 500), out = [], first = !snap.drops, drops = {};
+    const d = b.dropState && b.dropState(); if (!d || !(d.totalXp > 0)) return [];
+    const min = Math.max(2, Number(setting('alertRareMin', 500)) || 500), out = [], first = !snap.drops, drops = {}, group = !!setting('alertRareGroup', true);
     (d.mobs || []).forEach((m) => (m.drops || []).forEach((x) => {
       if (!(x.n >= min)) return; const k = m.id + '|' + x.id; drops[k] = x.got || 0;
-      if (!first && (x.got || 0) > (snap.drops[k] || 0)) out.push({ key: 'rare-' + k + '-' + x.got, text: 'Rare drop: ' + x.name, sub: '1 in ' + x.n.toLocaleString('en-US') + ' from ' + m.name, open: '__ccDropLuck', dest: 'Drop Luck', itemId: x.id });
+      if (!first && (x.got || 0) > (snap.drops[k] || 0)) out.push({ key: 'rare-' + k + '-' + x.got, text: 'Rare drop: ' + x.name, sub: '1 in ' + x.n.toLocaleString('en-US') + ' from ' + m.name, open: '__ccDropLuck', dest: 'Drop Luck', itemId: x.id, group: group && /\bGems?\b/i.test(x.name) ? 'gem' : '', name: x.name, n: x.n, from: m.name });
     }));
-    snap.drops = drops;
+    snap.drops = mergeMax(snap.drops, drops);
     return out;
   } });
   // "Thanks for playing": a free reward every 12 hours. The game puts the class thanks-eligible on its top-right button while it can be claimed. The claim stays in the game.
@@ -168,11 +175,41 @@
   const saveDis = () => { try { localStorage.setItem(LS_DIS, JSON.stringify(dismissed)); } catch (e) { /* storage blocked */ } };
   // Things that HAPPENED (a pet, a lucky tool, a very rare drop) stay in the list until dismissed, so you still see them after being away.
   const LS_EVT = 'cc-alerts-events', LS_SNAP = 'cc-alerts-snap';
-  let events = [], snap = {};
+  // Every event key ever announced stays remembered (the list above is cut to 40, which used to let a burst push old events out so the same drops were announced again).
+  // A rare drop's key carries the time it was first got, so a key is one event for good.
+  const LS_ANN = 'cc-alerts-announced', ANN_MAX = 3000, BURST = 4, GROUP_MS = 30 * 60000;
+  let events = [], snap = {}, announced = {};
+  try { announced = JSON.parse(localStorage.getItem(LS_ANN) || '{}') || {}; } catch (e) { announced = {}; }
+  const saveAnn = () => { try { const ks = Object.keys(announced); if (ks.length > ANN_MAX) { ks.sort((a, b) => announced[a] - announced[b]).slice(0, ks.length - ANN_MAX).forEach((k) => { delete announced[k]; }); } localStorage.setItem(LS_ANN, JSON.stringify(announced)); } catch (e) { /* storage blocked */ } };
   try { events = JSON.parse(localStorage.getItem(LS_EVT) || '[]') || []; } catch (e) { events = []; }
+  events.forEach((e) => { if (e && e.key && !announced[e.key]) announced[e.key] = e.at || 1; });   // events saved by an older version count as announced
   try { snap = JSON.parse(localStorage.getItem(LS_SNAP) || '{}') || {}; } catch (e) { snap = {}; }
   const saveEvents = () => { try { localStorage.setItem(LS_EVT, JSON.stringify(events.slice(0, 40))); localStorage.setItem(LS_SNAP, JSON.stringify(snap)); } catch (e) { /* storage blocked */ } };
   let polling = 0, lastRun = 0; const goneAt = {};
+
+  const alog = (msg, d) => { try { const l = window.__ccLog && window.__ccLog.channel('Alerts'); if (l) l.info(msg, d); } catch (e) { /* never */ } };
+  // New events of one kind, from one poll. A key already announced never comes again. Four or more brand-new ones in a single poll are a reload artefact (the game gave a
+  // half-loaded read first), not four lucky moments: they are absorbed quietly into the memory. Gems (setting alertRareGroup) join one summary event for half an hour.
+  function addEvents(c, list) {
+    const fresh = list.filter((a) => !announced[a.key] && !events.some((x) => x.key === a.key));
+    if (!fresh.length) return;
+    if (fresh.length >= BURST) { fresh.forEach((a) => { announced[a.key] = Date.now(); }); saveAnn(); alog('Alert: ' + fresh.length + ' ' + c.label + ' events at once were taken as a reload and not announced', { kind: c.id, absorbed: fresh.length }); return; }
+    fresh.forEach((a) => {
+      announced[a.key] = Date.now();
+      const g = a.group && events.find((x) => x.kind === c.id && x.group === a.group && x.t0 && Date.now() - x.t0 < GROUP_MS && dismissed[x.key] === undefined);
+      if (g) { g.items[a.name] = (g.items[a.name] || 0) + 1; g.count++; g.detail.push(a.name + ': 1 in ' + a.n.toLocaleString('en-US') + ' from ' + a.from); groupText(g); g.at = Date.now(); alog('Alert: ' + c.label + ' (grouped) - ' + a.text, { kind: c.id, key: a.key, group: g.key }); return; }
+      const ev = Object.assign({ kind: c.id, icon: c.icon, label: c.label, at: Date.now() }, a);
+      if (a.group) { ev.key = c.id.toLowerCase() + '-' + a.group + '-' + Date.now(); ev.t0 = Date.now(); ev.count = 1; ev.items = {}; ev.items[a.name] = 1; ev.detail = [a.name + ': 1 in ' + a.n.toLocaleString('en-US') + ' from ' + a.from]; }
+      events.unshift(ev); alog('Alert: ' + c.label + (a.text ? ' - ' + a.text : ''), { kind: c.id, key: a.key });
+    });
+    saveAnn();
+  }
+  // the summary of a gem group: one row for every gem in the half hour, the list is in the hover
+  function groupText(g) {
+    if (g.count < 2) return;
+    const names = Object.keys(g.items);
+    g.text = g.count + ' gems dropped'; g.sub = names.map((n) => n.replace(/^\[T\d+\]\s*/, '') + (g.items[n] > 1 ? ' ×' + g.items[n] : '')).join(', '); g.sig = g.count;
+  }
 
   function run() {
     lastRun = Date.now();
@@ -182,7 +219,7 @@
       CHECKS.forEach((c) => {
         if (!setting('alert' + c.id, c.def !== false)) return;
         let r = []; try { r = c.check(b) || []; } catch (e) { r = []; }
-        if (c.event) { r.forEach((a) => { if (!events.some((x) => x.key === a.key)) { const ev = Object.assign({ kind: c.id, icon: c.icon, label: c.label, at: Date.now() }, a); events.unshift(ev); try { const l = window.__ccLog && window.__ccLog.channel('Alerts'); if (l) l.info('Alert: ' + c.label + (a.text ? ' - ' + a.text : ''), { kind: c.id, key: a.key }); } catch (e) { /* never */ } } }); return; }
+        if (c.event) { addEvents(c, r); return; }
         r.forEach((a) => found.push(Object.assign({ kind: c.id, icon: c.icon, label: c.label }, a)));
       });
       events = events.slice(0, 40); saveEvents();
@@ -243,24 +280,30 @@
     if (f.text) { const leaf = [...root.querySelectorAll('*')].find((e) => e.children.length === 0 && e.getClientRects().length && e.textContent.indexOf(f.text) >= 0); if (leaf) return leaf.closest('[class*=row],[class*=item],[class*=card],li') || leaf; }
     return null;
   }
+  // Pressed on your click: the side-menu button is pressed in the same moment, then the item is looked for every 40 ms (100 ms for a search by name or text, which is
+  // dearer) and rung as soon as it exists, one frame after the scroll. An alert without an item rings the opened tab's own button at once.
   function showMe(a) {
     clearPulse();
     if (a.open && window[a.open] && typeof window[a.open].toggle === 'function') { try { if (!window[a.open].isOpen) window[a.open].toggle(); } catch (e) { /* panel failed */ } }
-    const tabs = a.tabs || (a.tab ? [a.tab] : []);
-    let waited = 0;
+    const tabs = a.tabs || (a.tab ? [a.tab] : []), f = a.find || null, t0 = Date.now();
     tabs.forEach((t) => pressTab(t));
-    // the window needs a moment to appear; then scroll to the item and ring it (or ring the tab if there is no item)
-    const go = () => {
-      const t = a.find ? findTarget(a.find) : null;
-      if (t) { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ } setTimeout(() => { pointAt(t, a.tag || 'Here'); pulseT = setTimeout(clearPulse, 9000); }, 350); return; }
-      if ((waited += 150) < 1800) { setTimeout(go, 150); return; }
-      // not found: ring the opened window's tab button instead
+    const settle = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));   // let the window lay out before ringing
+    // not found (or no item): ring the opened window's tab button instead
+    const ringTabs = () => {
       let hit = false;
       tabs.forEach((tb) => window.__ccDom.qa('.panel-tab-btn[data-tab="' + tb + '"], .floating-tab-strip .floating-tab-btn[data-tab="' + tb + '"]:not(.cc-menu-btn)').forEach((e) => { if (e.getClientRects().length && pointAt(e, a.tag || 'Opened')) hit = true; }));
       if (!hit && !a.open && a.hint) { const b = document.querySelector('#cc-alertbell .bell'); if (b) pointAt(b, a.hint); }
       pulseT = setTimeout(clearPulse, 7000);
     };
-    setTimeout(go, 250);
+    if (!f) { settle(ringTabs); return; }
+    const slow = !!(f.name || f.text);
+    const go = () => {
+      const t = findTarget(f);
+      if (t) { try { t.scrollIntoView({ block: 'center' }); } catch (e) { /* ignore */ } settle(() => { if (pointAt(t, a.tag || 'Here')) pulseT = setTimeout(clearPulse, 9000); }); return; }
+      if (Date.now() - t0 < 1800) { setTimeout(go, slow ? 100 : 40); return; }
+      ringTabs();
+    };
+    go();
   }
 
   // ---------------------------------------------------------------- bell
@@ -278,6 +321,7 @@
 #cc-alertbell.nobell .bell{display:none}
 #cc-alertbell .list.peek{position:fixed;right:auto;bottom:auto}
 #cc-alertbell .list::before{content:'';position:absolute;left:0;top:-12px;width:100%;height:12px}
+#cc-alertbell .go.is-busy{opacity:.6;pointer-events:none}
 #cc-alertbell .none{padding:10px;color:var(--cc-text-dim);text-align:center}
 .cc-alert-ring{position:fixed;z-index:2147482000;box-sizing:border-box}
 .cc-alert-tag{position:fixed;z-index:2147482001}
@@ -376,6 +420,12 @@
     hit.forEach((a) => { dismissed[a.key] = a.sig == null ? '' : String(a.sig); });
     saveDis(); alerts = alerts.filter((x) => hit.indexOf(x) < 0); render();
   });
+  // The list is rebuilt only when what it shows changed (and never while a mouse button is held on it: a rebuild between pressing and releasing a button lost the click).
+  let lastSig = '', pressing = false, dirty = false, pressT = 0;
+  const sigOf = () => alerts.map((a) => [a.key, a.sig == null ? '' : a.sig, a.text, a.sub || '', a.dest || '', a.at ? ago(a.at) : ''].join('\u0001')).join('\u0002');
+  const unpress = () => { clearTimeout(pressT); pressing = false; if (dirty) { dirty = false; try { render(); } catch (e) { /* next tick */ } } };
+  list.addEventListener('mousedown', () => { pressing = true; clearTimeout(pressT); pressT = setTimeout(unpress, 4000); }, true);
+  window.addEventListener('mouseup', () => { if (pressing) setTimeout(unpress, 0); }, true);
   function render() {
     if (!on()) { el.style.display = 'none'; return; }
     el.style.display = '';
@@ -386,6 +436,9 @@
     if (prev !== badge.textContent && n > 0) { el.classList.remove('has'); void el.offsetWidth; el.classList.add('has'); }
     bell.setAttribute('aria-label', n ? n + ' alert' + (n > 1 ? 's' : '') : 'No alerts');
     bell.title = n ? n + ' alert' + (n > 1 ? 's' : '') : 'No alerts';
+    const sg = sigOf(); if (sg === lastSig && list.firstChild) return;
+    if (pressing) { dirty = true; return; }
+    lastSig = sg; dirty = false;
     list.textContent = '';
     const hd = document.createElement('div'); hd.className = 'cc-mh';
     hd.appendChild(document.createTextNode('Alerts'));
@@ -398,8 +451,9 @@
       const tx = document.createDocumentFragment();
       const b = document.createElement('span'); b.className = 'ti'; b.textContent = a.text; tx.appendChild(b);
       if (a.sub || a.at) { const s = document.createElement('span'); s.className = 'su'; s.textContent = (a.sub || '') + (a.at ? (a.sub ? ' \u00B7 ' : '') + ago(a.at) : ''); tx.appendChild(s); }
-      if (a.tab || a.tabs || a.open || a.selector || a.hint) { const go = document.createElement('button'); go.type = 'button'; go.className = 'cc-btn go sm go'; go.textContent = '\u2192 ' + (a.dest || (a.open && !(a.tab || a.tabs) ? 'Open it' : 'Go there')); go.addEventListener('click', () => showMe(a)); tx.appendChild(go); }
+      if (a.tab || a.tabs || a.open || a.selector || a.hint) { const go = document.createElement('button'); go.type = 'button'; go.className = 'cc-btn go sm go'; go.textContent = '\u2192 ' + (a.dest || (a.open && !(a.tab || a.tabs) ? 'Open it' : 'Go there')); go.addEventListener('click', () => { go.classList.add('is-busy'); setTimeout(() => go.classList.remove('is-busy'), 700); showMe(a); }); tx.appendChild(go); }
       const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = 'Dismiss'; x.setAttribute('aria-label', 'Dismiss: ' + a.text); x.addEventListener('click', () => dismiss(a));
+      if (a.detail && a.detail.length > 1) row.title = a.detail.join('\n');
       row.append(ic, tx, x); list.appendChild(row);
     });
   }

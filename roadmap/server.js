@@ -1,6 +1,7 @@
 // ScapeLite roadmap: HTTP handler. Mounted by overlay/status-server.js (dev checkout only: roadmap/ is not shipped in the installer)
 // and runnable alone:  node roadmap/server.js [port]   ->  http://localhost:7791/roadmap
 //   GET  /roadmap                     the page (roadmap/index.html)
+//   GET  /project                     the live project dashboard (roadmap/project.js, roadmap/project.html), npm run dashboard
 //   GET  /api/roadmap                 the document {rev, areas, milestones, items, ...}
 //   PUT  /api/roadmap                 save the whole document (body = document; its `rev` must match the file, else 409)
 //   GET  /api/roadmap/history         saved versions;  POST /api/roadmap/restore {file}  loads one back as a new version
@@ -12,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const store = require('./store');
+let project = null; try { project = require('./project'); } catch (e) { /* the live project page is optional */ }
 
 const LIMIT = 4 * 1024 * 1024;
 function json(res, code, obj) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); }
@@ -34,6 +36,7 @@ function sameSite(req, hosts) {
 async function handle(req, res, url, hosts) {
   url = (url || req.url || '/').split('?')[0];
   const m = req.method;
+  if (project && (url === '/project' || url === '/project/' || url.startsWith('/api/project/'))) return project.handle(req, res, url, hosts);   // the live project dashboard (roadmap/project.js)
   if (url === '/roadmap' || url === '/roadmap/') {
     if (m !== 'GET' && m !== 'HEAD') return false;
     let html; try { html = fs.readFileSync(path.join(__dirname, 'index.html')); } catch (e) { res.writeHead(404); res.end('roadmap/index.html missing'); return true; }

@@ -18,6 +18,45 @@ const { execFileSync } = require('child_process');
 const MB = 1024 * 1024;
 const LIMITS = { file: 1.5 * MB, totalNoModules: 30 * MB };
 
+// ---- held-back folder (overlay/automation/) -------------------------------------------------------------------------------
+// A package, a published source tree or an extension build may only contain files of that folder that the player has listed in automation-approved.json
+// ({ "approved": ["feature-id", ...] }, repo root, written by hand only after the developer approved the feature). Nothing approved = the folder must not exist
+// and no file may carry the page-namespace marker of the module outside the folder (that catches a copy inside a bundle such as the extension build).
+const EXP_DIR = 'overlay/automation/';
+const EXP_ENGINE = new Set(['plugin.json', 'engine-core.js', 'engine.js']);
+const EXP_MARK = new RegExp('__cc' + 'Automation');
+function readApproval(root) {
+  try {
+    const a = JSON.parse(fs.readFileSync(path.join(root || path.join(__dirname, '..', '..'), 'automation-approved.json'), 'utf8'));
+    return { approved: (Array.isArray(a.approved) ? a.approved : []).filter((x) => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(x)) };
+  } catch (e) { return { approved: [] }; }
+}
+function expAllowed(rel, approval) {
+  const low = String(rel).replace(/\\/g, '/').toLowerCase();
+  if (!low.startsWith(EXP_DIR)) return true;
+  const ids = new Set((approval && approval.approved) || []);
+  if (!ids.size) return false;
+  if (low.endsWith('/')) return true;   // the folders themselves, once something is approved
+  const sub = low.slice(EXP_DIR.length);
+  if (EXP_ENGINE.has(sub)) return true;
+  const m = /^features\/([a-z0-9-]+)\.js$/.exec(sub);
+  return !!(m && ids.has(m[1]));
+}
+// Removes every file of the folder in a work tree that is not approved (the whole folder when nothing is). Returns the removed relative paths.
+function pruneExperimental(dir, approval) {
+  const base = path.join(dir, 'overlay', 'automation'), removed = [];
+  if (!fs.existsSync(base)) return removed;
+  (function go(d, rel) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const r = rel + e.name, abs = path.join(d, e.name);
+      if (e.isDirectory()) { go(abs, r + '/'); try { if (!fs.readdirSync(abs).length) fs.rmdirSync(abs); } catch (x) { /* keep */ } }
+      else if (!expAllowed(EXP_DIR + r, approval)) { fs.rmSync(abs, { force: true }); removed.push(EXP_DIR + r); }
+    }
+  })(base, '');
+  try { if (!fs.readdirSync(base).length) fs.rmdirSync(base); } catch (e) { /* keep */ }
+  return removed;
+}
+
 // ---- allow-list (package mode) ------------------------------------------------------------------------------------------------
 const TOP_ALLOWED = new Set(['package.json', 'app', 'branding', 'overlay', 'website', 'examples', 'docs', 'node_modules']);
 const DOCS_ALLOWED = new Set(['PLUGINS.md', 'SUBMIT-A-PLUGIN.md', 'PLUGIN-AUTHOR-GUIDE.md', 'DISCORD-RELAY-SETUP.md']);
@@ -129,6 +168,7 @@ function scanTree(dir, opts) {
   const findings = [], add = (file, cls, line) => findings.push({ file, cls, line: line || null });
   const deny = denyRegex(o.denyTerms || denyTerms(o.root || path.join(__dirname, '..', '..')));
   const entries = walk(dir, '', []);
+  const approval = o.approval || readApproval(o.root);
   let total = 0;
   if (o.mode === 'package') {
     for (const e of fs.readdirSync(dir)) if (!TOP_ALLOWED.has(e)) add(e, 'top-level entry not in the allow-list');
@@ -139,8 +179,9 @@ function scanTree(dir, opts) {
     const low = f.rel.toLowerCase();
     // names
     for (const [re, cls, only] of (inNM ? NM_NAME_RULES : NAME_RULES)) if ((!only || o.mode === 'package') && re.test(low)) { add(f.rel, cls); break; }
+    if (!inNM && low.startsWith(EXP_DIR) && !expAllowed(low, approval)) { add(f.rel, 'experimental module that is not approved for release'); continue; }
     if (f.dir) continue;
-    if (o.mode === 'package' && !inNM && !ALLOW.some(([re]) => re.test(f.rel))) add(f.rel, 'file not in the allow-list');
+    if (o.mode === 'package' && !inNM && !ALLOW.some(([re]) => re.test(f.rel)) && !(low.startsWith(EXP_DIR) && expAllowed(low, approval))) add(f.rel, 'file not in the allow-list');
     if (!inNM) total += f.size;
     if (!inNM && f.size > LIMITS.file && !(o.mode === 'source')) add(f.rel, 'oversized file (' + Math.round(f.size / 1024) + ' KB)');
     // content
@@ -149,6 +190,7 @@ function scanTree(dir, opts) {
     const lines = text.split(/\r?\n/);
     const hit = (re, cls) => { for (let i = 0; i < lines.length; i++) { re.lastIndex = 0; if (re.test(lines[i])) { add(f.rel, cls, i + 1); return true; } } return false; };
     hit(WEBHOOK_RE, 'Discord webhook URL');
+    if (!approval.approved.length && !inNM && !low.startsWith(EXP_DIR)) hit(EXP_MARK, 'experimental module marker (a copy of it is inside this file)');
     if (!inNM) {
       hit(BOT_TOKEN_RE, 'Discord bot-token-like string');
       for (let i = 0; i < lines.length; i++) {
@@ -223,4 +265,4 @@ function report(r, log) {
   return false;
 }
 
-module.exports = { missingRequires, scanTree, scanBuiltApp, report, denyTerms, jsonFindings, LIMITS, ALLOW, WEBHOOK_RE };
+module.exports = { readApproval, expAllowed, pruneExperimental, EXP_DIR, missingRequires, scanTree, scanBuiltApp, report, denyTerms, jsonFindings, LIMITS, ALLOW, WEBHOOK_RE };

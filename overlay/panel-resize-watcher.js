@@ -83,6 +83,7 @@ const WALKING_COUNTDOWN_SCRIPT_PATH = path.join(__dirname, 'walking-countdown.js
 const HOVER_INFO_SCRIPT_PATH = path.join(__dirname, 'hover-info.js');
 const ROUTE_ADVISOR_SCRIPT_PATH = path.join(__dirname, 'route-advisor.js');
 const DAILY_TOOLS_SCRIPT_PATH = path.join(__dirname, 'daily-tools.js');
+const REROLL_ADVICE_SCRIPT_PATH = path.join(__dirname, 'reroll-advice.js');
 const NOTIFY_ALWAYS_SCRIPT_PATH = path.join(__dirname, 'notify-always.js');
 const XP_TRACKER_SCRIPT_PATH = path.join(__dirname, 'xp-tracker.js');
 const MAP_ROUTES_SCRIPT_PATH = path.join(__dirname, 'map-routes.js');
@@ -106,6 +107,12 @@ const DROPLUCK_SCRIPT_PATH = path.join(__dirname, 'drop-luck.js');
 const GOALS_SCRIPT_PATH = path.join(__dirname, 'goals.js');
 const DIARYCORE_SCRIPT_PATH = path.join(__dirname, 'diary-credits-core.js');
 const DIARYCREDITS_SCRIPT_PATH = path.join(__dirname, 'diary-credits.js');
+const LEDGERCORE_SCRIPT_PATH = path.join(__dirname, 'xp-ledger-core.js');
+const LEDGER_SCRIPT_PATH = path.join(__dirname, 'xp-ledger.js');
+const MODELCHECKCORE_SCRIPT_PATH = path.join(__dirname, 'model-check-core.js');
+const MODELCHECK_SCRIPT_PATH = path.join(__dirname, 'model-check.js');
+const WALKCORE_SCRIPT_PATH = path.join(__dirname, 'walk-advisor-core.js');
+const WALKADVISOR_SCRIPT_PATH = path.join(__dirname, 'walk-advisor.js');
 const DISCORD_SETUP_SCRIPT_PATH = path.join(__dirname, 'discord-setup.js');
 const ADVISORCORE_SCRIPT_PATH = path.join(__dirname, 'advisor-core.js');
 const ADVISOR_SCRIPT_PATH = path.join(__dirname, 'advisor.js');
@@ -354,6 +361,7 @@ const PLUGIN_DEFS = [
   { id: 'status-indicator', core: true, label: 'Status indicator', ns: '__ccStatusIndicator', desc: 'Corner dot showing watcher / Discord health.', build: () => readScript(STATUS_INDICATOR_SCRIPT_PATH) },
   { id: 'clan-board', label: 'Clan status board', ns: '__ccClanBoard', desc: 'Reads your own task, progress and levels for the Clan Status Board (a Discord card per player). Sends nothing itself; off until you switch the board on in Settings > Plugins.', build: () => readScript(CLAN_BOARD_CARD_SCRIPT_PATH) + '\n' + readScript(CLAN_BOARD_SCRIPT_PATH) },
   { id: 'route-advisor', label: 'Route advisor', ns: '__ccRouteAdvisor', desc: 'Best task order, teleport-aware, with warning triangle.', build: () => readScript(ROUTE_ADVISOR_SCRIPT_PATH) },
+  { id: 'reroll-advice', label: 'Reroll advice', ns: '__ccRerollAdvice', desc: 'Route Advisor: says for each queued row whether a reroll is worth its credits (what the row is now against what a new roll could give, with your credit budget). Advice only: it never rerolls or picks anything.', build: () => readScript(REROLL_ADVICE_SCRIPT_PATH) },
   { id: 'daily-tools', label: 'Daily tools (stamps)', ns: '__ccDailyTools', desc: 'Lucky Stamp, Bounty Seal and Master’s Writ: which are ready, the best queued task for each, a chip on the queue row and the Daily tools Info Bar module. Display only: it never applies a tool.', build: () => readScript(DAILY_TOOLS_SCRIPT_PATH) },
   { id: 'notify-always', label: 'Notify while focused', ns: '__ccNotifyAlways', desc: 'Lets the game\u2019s OS notifications fire while focused.', build: () => readScript(NOTIFY_ALWAYS_SCRIPT_PATH) },
   { id: 'map-routes', label: 'Map route lanes + arrows', ns: '__ccMapRoutes', desc: 'World Map: overlapping route legs side by side, chevron arrows for direction.', build: () => readScript(MAP_ROUTES_SCRIPT_PATH) },
@@ -379,6 +387,9 @@ const PLUGIN_DEFS = [
   { id: 'hp-panel', label: 'HP panel', ns: '__ccHpPanel', desc: 'Your hit points as a bar or as numbers with an icon, in a small movable panel (the game’s own HP bar can be hidden).', build: () => readScript(HP_PANEL_SCRIPT_PATH) },
   { id: 'goals', label: 'Goals', ns: '__ccGoals', desc: 'Skill goals with time left at your real XP per hour, plus unlock drops worth hunting.', build: () => readScript(GOALS_SCRIPT_PATH) },
   { id: 'diary-credits', label: 'Locations and free pips', ns: '__ccDiaryCredits', desc: 'Rates every location by walking distance to its bank, shows how often it is rolled and used, and says where to put the free node-lever pips the diary gives; also diary progress and credit pools.', build: () => readScript(DIARYCORE_SCRIPT_PATH) + '\n' + readScript(DIARYCREDITS_SCRIPT_PATH) },
+  { id: 'xp-ledger', label: 'XP ledger', ns: '__ccXpLedger', desc: 'The XP an hour your tasks really give, per skill and per day: crafting by hand, Alms donations and Luck XP are listed apart, stalled tasks are left out. Display only.', build: () => readScript(LEDGERCORE_SCRIPT_PATH) + '\n' + readScript(LEDGER_SCRIPT_PATH) },
+  { id: 'model-check', label: 'Model check', ns: '__ccModelCheckUI', desc: 'How far each ScapeLite estimate can be trusted: skilling and slay time and XP, Vigor, walking, drops and roll odds measured against your Task Log, with the known data problems. Display only.', build: () => readScript(MODELCHECKCORE_SCRIPT_PATH) + '\n' + readScript(MODELCHECK_SCRIPT_PATH) },
+  { id: 'walk-advisor', label: 'Walking advisor', ns: '__ccWalkAdvisor', desc: 'How much of your time is walking, how long your hops are, what a Perfect crystal would save and where Perfect crystals come from (Ancient Lich, Alms Path, quests). Display and advice only.', build: () => readScript(WALKCORE_SCRIPT_PATH) + '\n' + readScript(WALKADVISOR_SCRIPT_PATH) },
   { id: 'drop-luck', label: 'Drop luck tracker', ns: '__ccDropLuck', desc: 'How lucky your rare drops have been: luck rating, most overdue drops, per-mob list, dungeons (Delve), unlocks with filters and search, pets and lucky tools, a chance graph per drop.', build: () => readScript(DROPLUCK_SCRIPT_PATH) },
   { id: 'advisor', label: 'Advisor', ns: '__ccAdvisor', desc: 'One panel that says what to do next, how and where, from the Route Advisor, Lever Advisor, Tree Advisor, Goals and Locations and Free Pips, with how sure each action is.', build: () => readScript(ADVISORCORE_SCRIPT_PATH) + '\n' + readScript(ADVISOR_SCRIPT_PATH) },
   { id: 'card-sync', core: true, label: 'Card sync', ns: '__ccCardSync', desc: 'One shared way for every ScapeLite card to learn that the game panel or data it copies changed, and one rule for when it may redraw.', build: () => readScript(CARDSYNC_SCRIPT_PATH) },
@@ -442,6 +453,22 @@ const PLUGIN_DEFS = [
       PLUGIN_DEFS.push({ community: true, id: m.id, label: m.name || m.id, ns: m.ns || ('__cc_' + m.id.replace(/-/g, '_')), desc: m.description || '', build: () => readScript(file) });
     } catch (e) { log('WARNING: could not load community plugin', d.name, '--', e.message); }
   });
+})();
+// Optional plugin folder (overlay/automation/plugin.json: { id, name, description, ns, parts: [files or dir/*.js, in order] }). Nothing happens when the folder is absent (release
+// packages); the plugin starts disabled like a community plugin. The extension build does not read this (it only evaluates PLUGIN_DEFS above).
+(function loadFolderPlugin() {
+  const dir = path.join(__dirname, 'automation');
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
+    if (!m || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(m.id || '') || !Array.isArray(m.parts) || PLUGIN_DEFS.some((x) => x.id === m.id)) return;
+    const files = [];
+    m.parts.forEach((p) => {
+      if (/\*\.js$/.test(p)) { const d = path.resolve(dir, path.dirname(p)); try { fs.readdirSync(d).filter((f) => f.endsWith('.js')).sort().forEach((f) => files.push(path.join(d, f))); } catch (e) { /* no such folder */ } }
+      else files.push(path.resolve(dir, p));
+    });
+    if (files.some((f) => !f.startsWith(path.resolve(dir) + path.sep))) return;   // stay inside the folder
+    PLUGIN_DEFS.push({ community: true, id: m.id, label: m.name || m.id, ns: m.ns || ('__cc_' + m.id.replace(/-/g, '_')), desc: m.description || '', build: () => files.map((f) => readScript(f)).join('\n;\n') });
+  } catch (e) { /* no such plugin folder: nothing to load */ }
 })();
 // Every injected plugin script gets a sourceURL so CPU profiles (and DevTools) can name it.
 function withSourceUrl(def) { return def.build() + '\n//# sourceURL=cc-plugin-' + def.id + '.js'; }

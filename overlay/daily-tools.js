@@ -224,6 +224,7 @@
     return d;
   }
   function paintChips(scope) {
+    try { if (!style.isConnected) document.head.appendChild(style); } catch (e) { /* no head */ }   // the stylesheet is what keeps the icon out of the row's grid; without it the icon becomes a grid cell and the row falls apart
     let rows; try { rows = (scope && scope.querySelectorAll ? scope : document).querySelectorAll('.cc-q-row[data-s]'); } catch (e) { return; }
     const on = setting('dailyToolsBadge', true) !== false, s = on ? state() : null, byIdx = {};
     if (s) (s.d.rows || []).forEach((r) => { byIdx[r.index] = r; });

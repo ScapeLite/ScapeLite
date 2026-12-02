@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ScapeLite settings</title><link rel="stylesheet" href="ui.css"></head>
+<body><div class="page">
+  <div class="head"><img src="icons/64.png" alt="" style="width:36px;height:36px"><div><h1>ScapeLite for Scapewatch</h1><p id="ver"></p></div></div>
+  <div class="list" style="margin-top:14px">
+    <div class="row"><div class="grow"><div class="name">ScapeLite on Scapewatch</div><div class="sub">Master switch. Off = every plugin below is stopped, live.</div></div><label class="sw"><input type="checkbox" id="enabled"><i></i></label></div>
+    <div class="row"><div class="grow"><div class="name">Game data bridge</div><div class="sub">Lets the Route Advisor, queue times, XP per hour and the Lever Advisor read the game&#39;s own numbers. The browser can only allow this through its debugger: for a second or two after each page load it shows &quot;ScapeLite started debugging this browser&quot;. Read only.</div></div><label class="sw"><input type="checkbox" id="bridge"><i></i></label></div>
+  </div>
+  <h2>Plugins</h2>
+  <p>Core plugins cannot be switched off. Everything else is stopped and started live. Your plugin settings themselves are in the game: Settings &gt; Plugins, exactly as in the ScapeLite app; they are kept in this browser profile.</p>
+  <div class="list" id="plugins" style="margin-top:10px"></div>
+  <h2>Discord</h2>
+  <p>The chat relay, activity digest, clan hiscores, raid summary and clan status board of ScapeLite, run by this extension while a game tab is open. Webhook addresses are secrets: they are saved in this browser profile only, are never shown again and never leave this browser except in the post to Discord itself. Leave everything empty and nothing is posted.</p>
+  <div class="list" style="margin-top:10px">
+    <div class="row"><div class="grow"><div class="name">When several ScapeLite users share the channels</div>
+      <div class="sub" id="roleSub"></div></div>
+      <select id="role"><option value="never">Never post (this browser only watches)</option><option value="auto">Automatic (needs the shared lease webhook)</option><option value="own">My own events only</option><option value="always">Always post everything</option></select></div>
+  </div>
+  <div class="list" id="hooks" style="margin-top:10px"></div>
+  <div class="note" id="dstatus" style="margin-top:10px"></div>
+  <details style="margin-top:8px"><summary>Recent Discord activity in this browser</summary><div class="note" id="dlog" style="white-space:pre-wrap"></div></details>
+  <p class="note" style="margin-top:8px">Not in the extension: team settings sync, the /sl chat commands and the status light. Hiscores, raid summary and the digest only run while a game tab is open and this browser is allowed to post (see the role above); the browser may close the background worker when no game tab is open, so nothing is polled then.</p>
+  <h2>Not in the extension</h2>
+  <div class="note" id="skipped"></div>
+  <div class="btns"><button id="reset">Plugins back to their defaults</button></div>
+</div>
+<script src="options.js"></script></body></html>

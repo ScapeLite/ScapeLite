@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScapeLite Project</title>
+<meta name="color-scheme" content="dark light">
+<style>
+/* ScapeLite live project dashboard. Same tokens as the roadmap page (docs/DESIGN-SYSTEM.md): dark ScapeLite look, light variant follows the system. */
+:root{--bg:#10101a;--bg2:#161620;--bg3:#1c1c28;--hover:#262636;--sunk:#0a0a12;--border:#2e2e42;--border2:#4a4a62;--text:#dcdce8;--dim:#8f8fa4;--faint:#7c7c93;
+--accent:#ffd24a;--accent-bg:#2a2518;--good:#5fe06d;--warn:#ffb84a;--bad:#ff8a5c;--info:#4aa8ff;--magic:#b07cff;--r:12px;--r-sm:8px;--dur:140ms}
+@media (prefers-color-scheme:light){:root{--bg:#f4f4f8;--bg2:#fff;--bg3:#eeeef5;--hover:#e4e4ee;--sunk:#e6e6ef;--border:#d3d3e0;--border2:#a9a9bf;--text:#1d1d2b;--dim:#5d5d72;--faint:#6b6b80;
+--accent:#9a6b00;--accent-bg:#fff2c9;--good:#1a7f32;--warn:#9a5b00;--bad:#b8431a;--info:#1565b0;--magic:#7c3fc7}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scrollbar-color:var(--border2) transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.num,.tabular{font-variant-numeric:tabular-nums}
+/* header */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--border)}
+.bar{display:flex;align-items:center;gap:10px;padding:9px 14px;max-width:1500px;margin:0 auto;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;white-space:nowrap}
+.brand img{width:22px;height:22px}
+.sp{flex:1;min-width:0}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.live[data-s=live] .dot{background:var(--good);box-shadow:0 0 0 0 var(--good);animation:pulse 2.2s infinite}
+.live[data-s=poll] .dot{background:var(--warn)}
+.live[data-s=off] .dot{background:var(--bad)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 55%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.live[data-s=live] .dot{animation:none}}
+.link{font-size:12px;color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:99px;padding:3px 10px}
+.link:hover{color:var(--text);border-color:var(--border2)}
+.tabs{display:flex;gap:2px;padding:0 14px;max-width:1500px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;border-radius:var(--r-sm) var(--r-sm) 0 0;padding:8px 13px 10px;color:var(--dim);white-space:nowrap;display:flex;align-items:center;gap:7px;transition:color var(--dur),background var(--dur)}
+.tab:hover{background:var(--bg2);color:var(--text)}
+.tab[aria-selected=true]{background:var(--bg2);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.tab .n{font-size:11px;background:var(--bg3);border-radius:99px;padding:0 7px;color:var(--dim)}
+.tab .n.bad{background:var(--bad);color:#1a0a00}
+main{max-width:1500px;margin:0 auto;padding:14px}
+section[data-sec]{display:none}
+section[data-sec].on{display:block}
+/* cards and grids */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start}
+.grid.wide{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));margin-bottom:12px}
+.tile{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px}
+.tile b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--dim)}
+.tile.good b{color:var(--good)}.tile.doing b{color:var(--accent)}.tile.plan b{color:var(--info)}.tile.idea b{color:var(--magic)}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;min-width:0}
+.card h2{margin:0 0 9px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:8px}
+.card h2 small{font-weight:400;text-transform:none;letter-spacing:0;color:var(--faint);margin-left:auto;text-align:right}
+.note{color:var(--faint);font-size:12px;margin:8px 0 0}
+.empty{color:var(--faint);font-size:13px;padding:6px 0}
+.row{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 0;border-top:1px solid var(--border);min-width:0}
+.row:first-of-type{border-top:0}
+.row .t{flex:1 1 150px;min-width:0}
+.row .m{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums;max-width:100%;white-space:normal}
+.chip{display:inline-block;font-size:11px;line-height:1.5;padding:0 7px;border-radius:99px;background:var(--bg3);color:var(--dim);border:1px solid var(--border);white-space:nowrap}
+.chip.p1{color:var(--bad);border-color:var(--bad)}.chip.p2{color:var(--warn);border-color:var(--warn)}
+.chip.running{color:var(--accent);border-color:var(--accent);background:var(--accent-bg)}
+.chip.done,.chip.ok{color:var(--good);border-color:var(--good)}
+.chip.failed,.chip.bad{color:var(--bad);border-color:var(--bad)}
+.chip.blocked,.chip.waiting{color:var(--warn);border-color:var(--warn)}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--faint)}
+.bars{display:grid;gap:7px}
+.bar2{display:grid;grid-template-columns:minmax(70px,120px) 1fr auto;gap:9px;align-items:center;font-size:13px}
+.bar2 .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar2 .val{color:var(--dim);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.trk{height:10px;background:var(--sunk);border-radius:99px;overflow:hidden;display:flex;position:relative}
+.trk i{display:block;height:100%}
+.trk .g{background:var(--good)}.trk .d{background:var(--accent)}.trk .p{background:var(--info)}.trk .m{background:var(--magic)}.trk .w{background:var(--warn)}.trk .b{background:var(--bad)}.trk .f{background:var(--faint)}
+.trk.ratio::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--border2)}
+.trk.ratio .dotm{position:absolute;top:1px;width:8px;height:8px;border-radius:50%;margin-left:-4px;background:var(--good)}
+.trk.ratio .dotm.off{background:var(--warn)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.btn{height:30px;padding:0 12px;border:1px solid var(--border);background:var(--bg3);border-radius:var(--r-sm);transition:background var(--dur),border-color var(--dur)}
+.btn:hover{background:var(--hover);border-color:var(--border2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#241a00;font-weight:600}
+.btn[disabled]{opacity:.5;pointer-events:none}
+details{border-top:1px solid var(--border);padding:5px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline}
+summary .t{flex:1 1 0;min-width:0}
+summary .chip,summary .m{flex:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";color:var(--faint);flex:none;font-size:11px;transition:transform var(--dur)}
+details[open]>summary::before{transform:rotate(90deg)}
+details .body{padding:6px 0 4px 18px;color:var(--dim);font-size:13px}
+pre.tail{margin:6px 0 0;padding:8px 10px;background:var(--sunk);border-radius:var(--r-sm);font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre-wrap;color:var(--dim);max-height:200px;overflow:auto}
+.suite{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--border);min-width:0}
+.suite:first-child{border-top:0}
+.suite .nm{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.suite .ms{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+.sd{width:9px;height:9px;border-radius:50%;flex:none;background:var(--faint)}
+.sd.ok{background:var(--good)}.sd.bad{background:var(--bad)}.sd.run{background:var(--accent);animation:pulse 1.6s infinite}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:13px}
+.kv dt{color:var(--dim)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+/* library */
+.lib{display:grid;gap:12px;grid-template-columns:minmax(220px,300px) 1fr;align-items:start}
+.lib .side{position:sticky;top:96px;max-height:calc(100vh - 110px);overflow:auto}
+.search{width:100%;height:34px;background:var(--sunk);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 10px;color:var(--text);margin-bottom:8px}
+.search:focus{border-color:var(--info);outline:0}
+.cat{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin:10px 0 3px}
+.doc{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:5px 7px;color:var(--text)}
+.doc:hover{background:var(--hover)}
+.doc[aria-current=true]{background:var(--accent-bg);color:var(--accent)}
+.doc small{display:block;color:var(--faint);font-size:11px}
+.doc mark{background:var(--accent-bg);color:var(--accent)}
+.back{display:none;margin-bottom:8px}
+.md{max-width:880px;line-height:1.55}
+.md h1,.md h2,.md h3,.md h4{line-height:1.25;margin:1.3em 0 .45em}
+.md h1{font-size:22px;margin-top:0}.md h2{font-size:18px;border-bottom:1px solid var(--border);padding-bottom:4px}.md h3{font-size:15px}.md h4{font-size:14px;color:var(--dim)}
+.md p{margin:.55em 0}.md ul,.md ol{margin:.4em 0;padding-left:22px}
+.md code{font:12.5px ui-monospace,Consolas,monospace;background:var(--sunk);padding:1px 5px;border-radius:4px}
+.md pre{background:var(--sunk);border-radius:var(--r-sm);padding:10px 12px;overflow:auto;max-width:100%}
+.md pre code{background:none;padding:0;white-space:pre}
+.md blockquote{margin:.6em 0;padding:2px 12px;border-left:3px solid var(--border2);color:var(--dim)}
+.md .tw{overflow-x:auto;max-width:100%;margin:.6em 0}
+.md table{border-collapse:collapse;font-size:13px;min-width:100%}
+.md th,.md td{border:1px solid var(--border);padding:4px 8px;text-align:left;vertical-align:top}
+.md th{background:var(--bg3)}
+.md hr{border:0;border-top:1px solid var(--border);margin:14px 0}
+.m{color:var(--faint);font-size:12px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:520px){.bar2{grid-template-columns:minmax(0,1fr) auto}.bar2 .trk{grid-column:1/-1;order:3}.bar2 .val{white-space:normal}.tile b{font-size:22px}.kv{grid-template-columns:minmax(0,1fr)}.kv dd{text-align:left}}
+@media (max-width:760px){
+  main{padding:10px}
+  .lib{grid-template-columns:1fr}
+  .lib .side{position:static;max-height:none}
+  .lib[data-open="1"] .side{display:none}
+  .lib:not([data-open="1"]) .view{display:none}
+  .back{display:inline-block}
+  .bar2{grid-template-columns:minmax(60px,90px) 1fr auto}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="brand"><img src="/logo.svg" alt="" onerror="this.remove()"><span>ScapeLite Project</span></div>
+    <span class="sp"></span>
+    <span class="live" id="live" data-s="off" title="Updates arrive by themselves"><i class="dot"></i><span id="liveTxt">connecting</span></span>
+    <a class="link" href="/roadmap">Roadmap &#9656;</a>
+  </div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-tab="overview">Overview <span class="n" id="nOverview"></span></button>
+    <button class="tab" role="tab" data-tab="work">Work <span class="n" id="nWork"></span></button>
+    <button class="tab" role="tab" data-tab="health">Health <span class="n" id="nHealth"></span></button>
+    <button class="tab" role="tab" data-tab="library">Library <span class="n" id="nLibrary"></span></button>
+    <button class="tab" role="tab" data-tab="data">Data</button>
+  </nav>
+</header>
+<main>
+  <section data-sec="overview" id="sec-overview"><p class="empty">Loading&hellip;</p></section>
+  <section data-sec="work" id="sec-work"><p class="empty">Loading&hellip;</p></section>
+  <section data-sec="health" id="sec-health"><p class="empty">Loading&hellip;</p></section>
+  <section data-sec="library" id="sec-library"><p class="empty">Loading&hellip;</p></section>
+  <section data-sec="data" id="sec-data"><p class="empty">Loading&hellip;</p></section>
+</main>
+<script>
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n) => (n == null ? '-' : Math.round(n).toLocaleString('en-US'));
+const AREA = {};
+const S = { roadmap: null, work: null, health: null, docs: null, charts: null, doc: null, q: '', results: null, lastOk: 0, live: 'off' };
+const sig = {};   // last rendered JSON per section: an unchanged answer never touches the page, so nothing flickers
+
+function ago(ms) { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); if (s < 5) return 'just now'; if (s < 90) return s + ' s ago'; if (s < 5400) return Math.round(s / 60) + ' min ago'; if (s < 129600) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' d ago'; }
+function dur(ms) { const s = Math.max(0, Math.round(ms / 1000)); if (s < 90) return s + ' s'; if (s < 5400) return Math.round(s / 60) + ' min'; return (s / 3600).toFixed(1) + ' h'; }
+function dateOf(ms) { return ms ? new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; }
+function put(id, html) { const el = $('#sec-' + id); if (!el || sig[id] === html) return; const top = window.scrollY; sig[id] = html; el.innerHTML = html; window.scrollTo(0, top); }
+async function get(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(u + ' ' + r.status); S.lastOk = Date.now(); return r.json(); }
+
+/* ---- generic pieces ---- */
+const chip = (t, c) => '<span class="chip ' + (c || '') + '">' + esc(t) + '</span>';
+function bar(label, parts, val, title) {   // parts: [[cls, fraction 0..1]]
+  return '<div class="bar2"' + (title ? ' title="' + esc(title) + '"' : '') + '><span class="lbl">' + esc(label) + '</span><span class="trk">' + parts.map((p) => '<i class="' + p[0] + '" style="width:' + (p[1] * 100).toFixed(2) + '%"></i>').join('') + '</span><span class="val">' + esc(val) + '</span></div>';
+}
+function ratio(label, v, n, title) {
+  const pos = Math.max(0, Math.min(100, v / 2 * 100)), off = v < 0.85 || v > 1.15;
+  return '<div class="bar2" title="' + esc(title || '') + '"><span class="lbl">' + esc(label) + '</span><span class="trk ratio"><i class="dotm' + (off ? ' off' : '') + '" style="left:' + pos.toFixed(1) + '%"></i></span><span class="val">' + v.toFixed(2) + '&times; &middot; n ' + n + '</span></div>';
+}
+const itemRow = (it, extra) => '<div class="row"><span class="t">' + esc(it.title) + '</span>' + (it.priority ? chip(it.priority, it.priority.toLowerCase()) : '') + chip((AREA[it.area] || it.area)) + '<span class="m">' + esc(extra || it.id) + '</span></div>';
+
+/* ---- Overview ---- */
+function renderOverview() {
+  const r = S.roadmap; if (!r) return;
+  r.areas.forEach((a) => { AREA[a.id] = a.name; });
+  const t = r.total, live = t.done + t.doing + t.planned, pct = live ? Math.round(t.done / live * 100) : 0;
+  const tiles = '<div class="tiles"><div class="tile good"><b>' + t.done + '</b><span>Done</span></div><div class="tile doing"><b>' + t.doing + '</b><span>Doing now</span></div><div class="tile plan"><b>' + t.planned + '</b><span>Planned</span></div><div class="tile idea"><b>' + t.idea + '</b><span>Ideas to review</span></div><div class="tile"><b>' + pct + '%</b><span>Of committed work done</span></div></div>';
+  const areas = r.areas.map((a) => { const tot = a.done + a.doing + a.planned || 1; return bar(a.name, [['g', a.done / tot], ['d', a.doing / tot], ['p', a.planned / tot]], a.done + ' / ' + (a.done + a.doing + a.planned) + ' · ' + a.idea + ' ideas', a.done + ' done, ' + a.doing + ' doing, ' + a.planned + ' planned, ' + a.idea + ' ideas'); }).join('');
+  const ms = r.milestones.filter((m) => m.total).map((m) => bar(m.id + ' ' + m.title, [['g', m.done / m.total]], m.done + ' / ' + m.total)).join('') || '<p class="empty">No milestone items.</p>';
+  put('overview', tiles + '<div class="grid">'
+    + '<div class="card"><h2>Progress by area</h2><div class="bars">' + areas + '</div><div class="legend"><span><i style="background:var(--good)"></i>done</span><span><i style="background:var(--accent)"></i>doing</span><span><i style="background:var(--info)"></i>planned</span></div></div>'
+    + '<div class="card"><h2>In progress <small>' + r.doing.length + '</small></h2>' + (r.doing.map((i) => itemRow(i)).join('') || '<p class="empty">Nothing is marked as doing.</p>') + '</div>'
+    + '<div class="card"><h2>Planned next <small>top ' + r.planned.length + '</small></h2>' + (r.planned.map((i) => itemRow(i)).join('') || '<p class="empty">Nothing planned.</p>') + '</div>'
+    + '<div class="card"><h2>Ideas awaiting review <small>' + t.idea + ' in total</small></h2>' + (r.ideas.map((i) => itemRow(i, i.source || i.id)).join('') || '<p class="empty">No open ideas.</p>') + '<p class="note">Newest first. Promote or reject them on the roadmap page.</p></div>'
+    + '<div class="card"><h2>Recently done</h2>' + (r.recent.map((i) => itemRow(i, i.done || i.id)).join('') || '<p class="empty">Nothing yet.</p>') + '</div>'
+    + '<div class="card"><h2>Milestones</h2><div class="bars">' + ms + '</div></div>'
+    + '</div>');
+  $('#nOverview').textContent = t.doing + ' doing';
+}
+
+/* ---- Work ---- */
+function stateChip(s) { return chip(s, s); }
+function renderWork() {
+  const w = S.work; if (!w) return;
+  const feed = w.feed.items.slice().sort((a, b) => (a.state === 'running' ? 0 : 1) - (b.state === 'running' ? 0 : 1) || b.updated - a.updated);
+  const running = feed.filter((x) => x.state === 'running').length;
+  const feedHtml = feed.length ? feed.map((x) => '<details' + (x.state === 'running' || x.state === 'failed' ? ' open' : '') + '><summary><span class="t" style="flex:1;min-width:0"><b>' + esc(x.name) + '</b> <span class="id">' + esc(x.id) + '</span></span>' + stateChip(x.state) + '<span class="m num" ' + (x.state === 'running' && x.started ? 'data-since="' + x.started + '"' : '') + '>' + (x.state === 'running' && x.started ? dur(Date.now() - x.started) : ago(x.updated)) + '</span></summary><div class="body">' + (x.task ? '<div>' + esc(x.task) + '</div>' : '') + (x.note ? '<div style="color:var(--text)">' + esc(x.note) + '</div>' : '') + '<div class="note">updated ' + ago(x.updated) + '</div></div></details>').join('')
+    : '<p class="empty">No work is registered. Claude and agents write here with <code>npm run status -- set &lt;id&gt; --name &hellip; --task &hellip;</code> (see docs/DASHBOARD.md).</p>';
+  const rel = w.release, ahead = rel.sinceCount;
+  const relCard = '<div class="card"><h2>Release state</h2><dl class="kv"><dt>Version in package.json</dt><dd>' + esc(rel.version) + '</dd><dt>Latest release</dt><dd>' + esc(rel.lastTag || 'none') + '</dd><dt>Commits since that release</dt><dd>' + ahead + '</dd><dt>CHANGELOG ‘Unreleased’ entries</dt><dd>' + rel.unreleased.length + '</dd><dt>Branch</dt><dd>' + esc(w.branch) + '</dd><dt>Working tree</dt><dd>' + (w.tree.count ? w.tree.count + ' changed file' + (w.tree.count === 1 ? '' : 's') : 'clean') + '</dd></dl>'
+    + '<p class="note">' + (ahead ? 'Not released yet: ' + ahead + ' commit' + (ahead === 1 ? '' : 's') + '.' : 'Everything committed is in the latest release.') + '</p></div>';
+  const unrel = '<div class="card"><h2>Unreleased changes <small>' + rel.unreleased.length + '</small></h2>' + (rel.unreleased.map((u) => '<details><summary><span class="t">' + esc(u.title) + '</span></summary><div class="body">' + esc(u.text) + '</div></details>').join('') || '<p class="empty">Nothing under ‘Unreleased’ in the CHANGELOG.</p>') + '</div>';
+  const commits = '<div class="card"><h2>Recent commits <small>' + w.commits.length + '</small></h2>' + w.commits.map((c) => '<div class="row"><span class="id">' + esc(c.hash) + '</span><span class="t">' + esc(c.subject) + '</span><span class="m" title="' + esc(dateOf(c.time)) + '">' + ago(c.time) + '</span></div>').join('') + '</div>';
+  const tree = '<div class="card"><h2>Working tree <small>' + w.tree.count + '</small></h2>' + (w.tree.files.map((f) => '<div class="row"><span class="chip">' + esc(f.code) + '</span><span class="t id" style="font-size:12px">' + esc(f.file) + '</span></div>').join('') || '<p class="empty">Clean: everything is committed.</p>') + (w.tree.count > w.tree.files.length ? '<p class="note">and ' + (w.tree.count - w.tree.files.length) + ' more</p>' : '') + '</div>';
+  put('work', '<div class="grid"><div class="card"><h2>Running work <small>' + running + ' running</small></h2>' + feedHtml + '</div>' + relCard + unrel + commits + tree + '</div>');
+  $('#nWork').textContent = running ? running + ' running' : '';
+}
+
+/* ---- Health ---- */
+function renderHealth() {
+  const h = S.health; if (!h) return;
+  const t = h.tests, ok = t.suites.filter((s) => s.ok === true).length, bad = t.suites.filter((s) => s.ok === false);
+  const suites = t.suites.map((s) => '<div class="suite"><span class="sd ' + (s.ok === true ? 'ok' : s.ok === false ? 'bad' : s.state === 'running' ? 'run' : '') + '"></span><span class="nm">' + esc(s.name) + '</span><span class="ms">' + (s.ms ? (s.ms / 1000).toFixed(1) + ' s' : s.state || '') + '</span></div>').join('');
+  const fails = bad.map((s) => '<details open><summary><b>' + esc(s.name) + '</b>' + chip('failed', 'bad') + '</summary><pre class="tail">' + esc(s.tail) + '</pre></details>').join('');
+  const l = h.live;
+  const live = l.reachable ? '<dl class="kv"><dt>Status page</dt><dd>' + chip('reachable', 'ok') + '</dd><dt>Running for</dt><dd>' + dur(Date.now() - l.startedAt) + '</dd><dt>Game connection (CDP)</dt><dd>' + (l.cdp.connected ? chip('connected', 'ok') : chip('not connected', 'bad')) + '</dd><dt>Plugins enabled</dt><dd>' + l.plugins.enabled + ' of ' + l.plugins.total + '</dd><dt>Discord relay / hiscores / raid / digest</dt><dd>' + [l.relay.chat, l.relay.hiscores, l.relay.raid, l.relay.digest].map((b) => (b ? 'on' : 'off')).join(' · ') + '</dd></dl>'
+    : '<p class="empty">ScapeLite is not running (http://127.0.0.1:7777/status does not answer).</p>';
+  const head = t.suites.length ? (t.running ? chip('running', 'running') : bad.length ? chip(bad.length + ' failed', 'bad') : chip('all passed', 'ok')) : chip('never run');
+  put('health', '<div class="grid"><div class="card"><h2>Offline tests ' + head + '<small>' + (t.finished ? 'finished ' + ago(t.finished) : t.started ? 'started ' + ago(t.started) : '') + '</small></h2>'
+    + '<p style="margin:0 0 8px"><button class="btn pri" data-act="run" ' + (t.running ? 'disabled' : '') + '>' + (t.running ? 'Running…' : 'Run all tests') + '</button> <span class="note">' + ok + ' of ' + t.suites.length + ' suites passed. The live-game suites are skipped.</span></p>' + (fails || '') + (suites || '<p class="empty">No results yet. Press the button (takes a few minutes).</p>') + '</div>'
+    + '<div class="card"><h2>ScapeLite, live</h2>' + live + '</div></div>');
+  $('#nHealth').textContent = bad.length ? bad.length + ' failing' : '';
+  $('#nHealth').className = 'n' + (bad.length ? ' bad' : '');
+}
+
+/* ---- Library ---- */
+function md(text) {
+  const lines = String(text).replace(/\r/g, '').split('\n'), out = [];
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => /^https?:\/\//.test(u) ? '<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>' : /\.md(#.*)?$/.test(u) ? '<a href="#" data-doc="' + u.replace(/#.*$/, '') + '">' + t + '</a>' : '<span title="' + u + '">' + t + '</span>');
+  let i = 0, list = null;
+  const close = () => { if (list) { out.push('</' + list + '>'); list = null; } };
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) { close(); const b = []; i++; while (i < lines.length && !/^```/.test(lines[i])) b.push(lines[i++]); i++; out.push('<pre><code>' + esc(b.join('\n')) + '</code></pre>'); continue; }
+    const h = /^(#{1,4})\s+(.*)$/.exec(l); if (h) { close(); out.push('<h' + h[1].length + '>' + inline(h[2]) + '</h' + h[1].length + '>'); i++; continue; }
+    if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] || '')) {
+      close(); const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()); const head = cells(l); i += 2; const rows = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(cells(lines[i++]));
+      out.push('<div class="tw"><table><thead><tr>' + head.map((c) => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>' + rows.map((r) => '<tr>' + r.map((c) => '<td>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>'); continue;
+    }
+    const li = /^\s*([-*]|\d+\.)\s+(.*)$/.exec(l);
+    if (li) { const kind = /\d/.test(li[1]) ? 'ol' : 'ul'; if (list !== kind) { close(); list = kind; out.push('<' + kind + '>'); } out.push('<li>' + inline(li[2]) + '</li>'); i++; continue; }
+    if (/^>\s?/.test(l)) { close(); out.push('<blockquote>' + inline(l.replace(/^>\s?/, '')) + '</blockquote>'); i++; continue; }
+    if (/^---+\s*$/.test(l)) { close(); out.push('<hr>'); i++; continue; }
+    if (!l.trim()) { close(); i++; continue; }
+    close(); const p = [l]; i++; while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|```|\s*[-*]\s|\s*\d+\.\s|>|\s*\|)/.test(lines[i])) p.push(lines[i++]); out.push('<p>' + inline(p.join(' ')) + '</p>');
+  }
+  close(); return out.join('\n');
+}
+function renderLibrary() {
+  const d = S.docs; if (!d) return;
+  const q = S.q.trim(), list = q && S.results ? S.results : null, cats = {};
+  (list ? list.map((r) => ({ path: r.path, title: r.title, snippet: r.snippet, category: 'Matches' })) : d.docs).forEach((x) => { (cats[x.category] = cats[x.category] || []).push(x); });
+  const order = ['Matches', 'Data and analyses', 'Research', 'Release and install', 'Operations', 'Reference'];
+  const side = '<input class="search" id="docSearch" type="search" placeholder="Search all documents" value="' + esc(S.q) + '" autocomplete="off">'
+    + order.filter((c) => cats[c]).map((c) => '<div class="cat">' + esc(c) + '</div>' + cats[c].map((x) => '<button class="doc" data-doc="' + esc(x.path) + '"' + (S.doc && S.doc.path === x.path ? ' aria-current="true"' : '') + '>' + esc(x.title) + '<small>' + esc(x.snippet ? x.snippet : x.path + (x.mtime ? ' · ' + ago(x.mtime) : '')) + '</small></button>').join('')).join('')
+    + (q && S.results && !S.results.length ? '<p class="empty">No match.</p>' : '');
+  const view = S.doc ? '<button class="btn back" data-act="back">&#9666; Documents</button><div class="md">' + md(S.doc.text) + '</div>' : '<p class="empty">Pick a document. Analyses and reports are listed first.</p>';
+  const focus = document.activeElement && document.activeElement.id === 'docSearch', pos = focus ? document.activeElement.selectionStart : 0;
+  put('library', '<div class="lib" data-open="' + (S.doc && window.matchMedia('(max-width:760px)').matches ? 1 : 0) + '"><div class="card side">' + side + '</div><div class="card view">' + view + '</div></div>');
+  if (focus) { const el = $('#docSearch'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }
+  $('#nLibrary').textContent = d.docs.length;
+}
+async function openDoc(p) {
+  if (!/\.md$/.test(p)) return;
+  if (!/^(docs|notes)\//.test(p)) p = 'docs/' + p.replace(/^\.?\//, '').replace(/^.*\//, '');
+  try { const r = await get('/api/project/doc?path=' + encodeURIComponent(p)); S.doc = r; sig.library = null; renderLibrary(); window.scrollTo(0, 0); } catch (e) { /* not found */ }
+}
+let sT = 0;
+function doSearch(v) { S.q = v; clearTimeout(sT); if (!v.trim()) { S.results = null; sig.library = null; renderLibrary(); return; } sT = setTimeout(async () => { try { const r = await get('/api/project/search?q=' + encodeURIComponent(v)); if (S.q === v) { S.results = r.results; sig.library = null; renderLibrary(); } } catch (e) { /* offline */ } }, 220); }
+
+/* ---- Data ---- */
+const nm = (r) => (r.skill === r.kind ? r.skill : r.skill + (r.kind === 'slay' ? ' (slay)' : ''));
+function renderData() {
+  const c = S.charts; if (!c) return;
+  const T = c.tasks, rows = T.rows;
+  const range = T.from ? new Date(T.from).toISOString().slice(0, 10) + ' to ' + new Date(T.to).toISOString().slice(0, 10) : '';
+  const src = '<p class="note">' + T.tasks + ' finished tasks from Logs/Tasks (' + range + '), manual crafting and partial tasks left out.</p>';
+  const xph = rows.slice().sort((a, b) => b.xph - a.xph).slice(0, 16), mx = Math.max.apply(null, xph.map((r) => r.xph).concat([1]));
+  const xphHtml = '<div class="bars">' + xph.map((r) => bar(nm(r), [['d', r.xph / mx]], fmt(r.xph) + ' /h · n ' + r.n)).join('') + '</div>' + src;
+  const wk = rows.filter((r) => r.kind === 'skill').sort((a, b) => b.walk - a.walk).slice(0, 14);
+  const walk = '<div class="bars">' + wk.map((r) => bar(r.skill, [['w', r.walk]], Math.round(r.walk * 100) + '%')).join('') + '</div><p class="note">Share of task time spent walking' + (T.walkAll != null ? '; across all tasks ' + Math.round(T.walkAll * 100) + '%' : '') + '.</p>';
+  const acc = rows.filter((r) => r.xpRatio != null && r.accN >= 5).sort((a, b) => b.accN - a.accN).slice(0, 14);
+  const accHtml = acc.length ? '<div class="bars">' + acc.map((r) => ratio(nm(r) + ' XP', r.xpRatio, r.accN, 'Median of actual XP divided by the XP ScapeLite predicted')).join('') + '</div>'
+    + '<div class="bars" style="margin-top:10px">' + acc.filter((r) => r.timeRatio != null).map((r) => ratio(nm(r) + ' time', r.timeRatio, r.accN, 'Median of actual acting time divided by the predicted time')).join('') + '</div><p class="note">1.00 (the centre line) is a perfect prediction. Ratios of tasks logged before schema 3 are filtered for the old logger fault.</p>' : '<p class="empty">Not enough tasks with a prediction yet.</p>';
+  const A = c.alerts, rate = A.total ? A.repeats / A.total : 0;
+  const alertHtml = A.total ? '<div class="bars">' + bar('All alerts', [['g', 1 - rate], ['b', rate]], A.total + ' rows · ' + Math.round(rate * 100) + '% repeats') + A.byKind.map((k) => bar(k.kind, [['g', 1 - k.repeats / k.rows], ['b', k.repeats / k.rows]], k.rows + ' · ' + Math.round(k.repeats / k.rows * 100) + '%')).join('') + '</div><div class="legend"><span><i style="background:var(--good)"></i>first time</span><span><i style="background:var(--bad)"></i>repeat of an earlier alert</span></div><p class="note">Counted over the whole log, which includes the time before the 2 December alert fixes.</p>' : '<p class="empty">No alert log.</p>';
+  const F = c.factors;
+  const fac = F ? '<div class="bars">' + bar('Factors', [['g', F.count.extracted / F.total], ['w', F.count.partial / F.total], ['b', F.count.missing / F.total]], F.count.extracted + ' extracted · ' + F.count.partial + ' partial · ' + F.count.missing + ' missing') + '</div><div class="legend"><span><i style="background:var(--good)"></i>extracted</span><span><i style="background:var(--warn)"></i>partial</span><span><i style="background:var(--bad)"></i>missing</span></div>'
+    + '<h2 style="margin-top:14px">Biggest data gaps</h2>' + F.gaps.map((g) => '<div class="row"><span class="m">' + g.rank + '</span><span class="t">' + esc(g.gap) + '</span></div>').join('')
+    + (F.sheets.length ? '<h2 style="margin-top:14px">Spreadsheet <small>docs/ScapeLite-Factors.xlsx</small></h2><div class="chips">' + F.sheets.map((s) => chip(s)).join('') + '</div>' : '')
+    + '<p class="note">From data/factors.json, generated ' + esc(F.generated || '') + '. Details: <a href="#" data-doc="docs/FACTOR-REGISTRY.md">Factor registry</a>.</p>' : '<p class="empty">data/factors.json not found.</p>';
+  put('data', '<div class="grid wide">'
+    + '<div class="card"><h2>XP per hour by skill</h2>' + xphHtml + '</div>'
+    + '<div class="card"><h2>Walking share</h2>' + walk + '</div>'
+    + '<div class="card"><h2>Prediction accuracy</h2>' + accHtml + '</div>'
+    + '<div class="card"><h2>Alert repeat rate</h2>' + alertHtml + '</div>'
+    + '<div class="card"><h2>Factor registry coverage</h2>' + fac + '</div></div>');
+}
+
+/* ---- loading ---- */
+const LOAD = {
+  roadmap: async () => { S.roadmap = await get('/api/project/roadmap'); renderOverview(); },
+  work: async () => { S.work = await get('/api/project/work'); renderWork(); },
+  health: async () => { S.health = await get('/api/project/health'); renderHealth(); },
+  docs: async () => { S.docs = await get('/api/project/docs'); renderLibrary(); },
+  charts: async () => { S.charts = await get('/api/project/charts'); renderData(); },
+};
+const busy = {};
+async function load(topic) { if (busy[topic]) { busy[topic] = 2; return; } busy[topic] = 1; try { await LOAD[topic](); setLive(); } catch (e) { if (Date.now() - S.lastOk > 20000) setLive('off'); } const again = busy[topic] === 2; busy[topic] = 0; if (again) load(topic); }
+const all = () => Object.keys(LOAD).forEach(load);
+function setLive(s) { if (s) S.live = s; else if (S.live === 'off') S.live = es && es.readyState === 1 ? 'live' : 'poll'; const el = $('#live'); el.dataset.s = S.live; paintLive(); }
+function paintLive() { $('#liveTxt').textContent = (S.live === 'live' ? 'Live' : S.live === 'poll' ? 'Polling' : 'Offline') + (S.lastOk ? ' · updated ' + ago(S.lastOk) : ''); }
+let es = null;
+function connect() {
+  try { es = new EventSource('/api/project/events'); } catch (e) { return; }
+  es.addEventListener('hello', () => { S.live = 'live'; paintLive(); });
+  es.addEventListener('change', (ev) => { S.lastOk = Date.now(); try { JSON.parse(ev.data).topics.forEach((t) => { if (t === 'work') { load('work'); } else if (LOAD[t]) load(t); }); } catch (e) { /* ignore */ } paintLive(); });
+  es.onerror = () => { S.live = 'poll'; paintLive(); };
+  es.onopen = () => { S.live = 'live'; paintLive(); all(); };
+}
+
+/* ---- tabs and events ---- */
+function tab(name, noHash) {
+  if (!document.querySelector('[data-sec="' + name + '"]')) name = 'overview';
+  document.querySelectorAll('[data-sec]').forEach((s) => s.classList.toggle('on', s.dataset.sec === name));
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === name ? 'true' : 'false'));
+  if (!noHash) { try { history.replaceState(null, '', '#' + name); } catch (e) { /* ignore */ } }
+  try { localStorage.setItem('cc-project-tab', name); } catch (e) { /* storage blocked */ }
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-tab],[data-doc],[data-act]'); if (!t) return;
+  if (t.dataset.tab) return tab(t.dataset.tab);
+  if (t.dataset.doc) { e.preventDefault(); tab('library'); return openDoc(t.dataset.doc); }
+  if (t.dataset.act === 'back') { S.doc = null; sig.library = null; renderLibrary(); }
+  if (t.dataset.act === 'run') { t.disabled = true; fetch('/api/project/run-tests', { method: 'POST', headers: { 'x-cc-control': '1' } }).then(() => setTimeout(() => load('health'), 600)).catch(() => {}); }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'docSearch') doSearch(e.target.value); });
+
+let initial = 'overview'; try { initial = (location.hash || '').slice(1) || localStorage.getItem('cc-project-tab') || 'overview'; } catch (e) { /* ignore */ }
+tab(initial, true);
+window.addEventListener('hashchange', () => tab((location.hash || '#overview').slice(1), true));
+const STATIC = /[?&]static\b/.test(location.search);   // ?static: one load, no event stream or timers (for screenshots)
+all(); if (!STATIC) connect();
+if (!STATIC) setInterval(() => {   // things that are not file changes: running timers, relative times, the live ScapeLite status, the fallback poll
+  document.querySelectorAll('[data-since]').forEach((el) => { el.textContent = dur(Date.now() - Number(el.dataset.since)); });
+  paintLive();
+}, 1000);
+setInterval(() => { load('health'); }, 10000);
+setInterval(() => { load('work'); }, 30000);
+setInterval(() => { if (S.live !== 'live') all(); }, 15000);
+setInterval(() => { if (S.health && S.health.tests.running) load('health'); }, 3000);
+</script>
+</body>
+</html>

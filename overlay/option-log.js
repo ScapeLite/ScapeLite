@@ -4,7 +4,7 @@
 // What is kept per set of offered options (one queue slot): when it was first and last seen, which option was selected last, and for each option the kind (skill or
 // slay), skill, activity (or mob), node, quantity, whether it is lucky, and what the game's own odds said about it at that moment: the skill's share of the roll in
 // percent (ps), the activity's share inside the skill or the mob's share for the master (pa), the whole table that share came from (pt: id -> %, only the open ones), the
-// skill's lever (lv) and its chance of a lucky task (lk); per set also the whole skill table (sp). No names, no chat, no account data. The page only collects; the watcher takes the rows over (drain) and appends them to State/option-log.json, capped. Nothing leaves this PC.
+// skill's lever (lv) and its chance of a lucky task (lk); per set also the whole skill table (sp) and every skill's lever (lvs, schema 1 rows written before 2026-12 have none). No names, no chat, no account data. The page only collects; the watcher takes the rows over (drain) and appends them to State/option-log.json, capped. Nothing leaves this PC.
 // Read by scripts/option-log-report.js. Switch off: Settings > Plugins > Task Option Log.
 (function () {
   'use strict';
@@ -54,7 +54,7 @@
       let r = open.get(sig);
       if (!r) {
         r = { g: sig, t: now, te: now, sel: sl.selected || 0, init: firstPoll ? 1 : 0, o: ops.map((o) => describe(b, o, memo)) };
-        try { const sp = {}; (memo.skills || b.oddsSkills() || []).forEach((x) => { if (!x.quests) sp[x.id] = round(x.pct, 2); }); r.sp = sp; } catch (e) { /* optional */ }
+        try { const sp = {}, lvs = {}; (memo.skills || b.oddsSkills() || []).forEach((x) => { if (!x.quests) { sp[x.id] = round(x.pct, 2); if (Number.isFinite(x.lever)) lvs[x.id] = x.lever; } }); r.sp = sp; if (Object.keys(lvs).length) r.lvs = lvs; } catch (e) { /* optional */ }   // lvs: every skill's lever as it was when this set was first seen (the lever history: the skill-lever base can be re-fitted from it later)
         open.set(sig, r);
       }
       r.te = now; r.sel = sl.selected || 0;

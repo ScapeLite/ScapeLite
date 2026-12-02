@@ -39,6 +39,10 @@ test('a set of options becomes a row once it is gone, with the odds the game gav
   const fish = r.o[1]; assert.strictEqual(fish.ps, 8); assert.strictEqual(fish.lv, 1); assert.strictEqual(fish.lk, 0.04); assert.strictEqual(fish.pa, 60); assert.strictEqual(JSON.stringify(fish.pt), JSON.stringify({ fish_a: 60, fish_b: 40 }));
   assert.strictEqual(r.o[2].l, 1); assert.strictEqual(r.o[0].pa, 70); assert.strictEqual(JSON.stringify(r.o[0].pt), JSON.stringify({ rat: 70, bat: 30 }));
 });
+test('every skill’s lever is kept with each set (the lever history), the quest share is not a skill', () => {
+  const p = page({}); p.state.slots = [slot(0, 0, [sl('rat'), sk('fish', 'fish_a', 'pier')])]; p.log.poll(); p.state.slots = []; p.log.poll();
+  const r = p.log.drain().rows[0]; assert.strictEqual(JSON.stringify(r.lvs), JSON.stringify({ fish: 1, cook: 2 }));
+});
 test('a set seen later is not marked as present at load; the same set is only one row', () => {
   const p = page({}); p.log.poll();
   p.state.slots = [slot(0, 0, [sl('bat'), sk('fish', 'fish_b', 'pier'), sk('cook', 'cook_a', 'inn')])];

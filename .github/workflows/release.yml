@@ -20,6 +20,8 @@ jobs:
       # the afterPack hook (scripts/after-pack.js) runs the leak guard on the packed app and fails the build on a hit
       - run: npx electron-builder --win --publish never
       - run: node scripts/verify-package.js dist/win-unpacked
+      # the browser extension (Edge / Chrome): built from the same plugin files in this checkout, leak-scanned, packed as ScapeLite-Extension-<version>.zip next to the installer
+      - run: node scripts/pack-extension.js
       - name: Release notes from the changelog
         shell: bash
         run: |
@@ -29,7 +31,7 @@ jobs:
           const i=t.findIndex(l=>l.startsWith('## '+v));
           let out=[];
           if(i>=0){for(let j=i+1;j<t.length&&!t[j].startsWith('## ');j++)out.push(t[j]);}
-          const head='ScapeLite v'+v+': optional, display-only plugins for Scapewatch (Steam, Windows).\n\n**Install:** download the .exe below and run it. Windows may show an unknown publisher warning because the installer is not code-signed yet: choose **More info**, then **Run anyway**.\n\n';
+          const head='ScapeLite v'+v+': optional, display-only plugins for Scapewatch (Steam, Windows).\n\n**Install:** download the .exe below and run it. Windows may show an unknown publisher warning because the installer is not code-signed yet: choose **More info**, then **Run anyway**.\n\n**Edge or Chrome instead of the Steam app:** download ScapeLite-Extension-'+v+'.zip below, unzip it into a folder, open edge://extensions (or chrome://extensions), switch on Developer mode, press Load unpacked and choose that folder. The Discord relay needs a webhook set in the extension options.\n\n';
           fs.writeFileSync('release-notes.md',head+out.join('\n').trim()+'\n');
           "
       - uses: softprops/action-gh-release@v2
@@ -40,3 +42,5 @@ jobs:
             dist/ScapeLite Setup *.exe
             dist/ScapeLite Setup *.exe.blockmap
             dist/latest.yml
+            dist/ScapeLite-Extension-*.zip
+            dist/ScapeLite-Extension-*.zip.sha256

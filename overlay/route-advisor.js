@@ -223,22 +223,13 @@
       return { input, head, speed, crystals, rows, curPlan, thr0, chargeThr, hm, qi, n: rows.length, total: all.length, ids: rowIds(rows) };
     }
 
-    // The three paths (Skilling / Combat / Quests), compared in levels per hour. Every option carries m = {t: action seconds, k: 'skill'|'slay',
-    // sk: {skill: xp}, v: weighted levels it is worth, qv: levels of quest credit}. A path maximises its own kind of value per hour of "effective"
-    // time = task time + walking + lam per teleport charge used (+ a large penalty per forced teleport on a foot plan). All three are then
-    // scored the same way, exact weighted levels gained per real hour, so combat's multi-skill XP and a quest reward compare with plain skilling.
-    function* buildPaths(P) {
-      const { rows, head, crystals, speed, curPlan, thr0, chargeThr, input, hm, qi, n } = P;
-      const tbl = input.table, SK = input.skills;
-      const hasM = !!tbl && !!SK && rows.every(r => r.opts.every(o => o.m && Number.isFinite(o.m.t) && o.m.sk));
-      if (!hasM) return { available: false };
-      const tpOn = input.tpMode !== 'foot' && thr0 != null;
-      const footLock = input.tpMode === 'foot' && thr0 != null;
-      const lam = tpOn ? Math.max(0, input.tpSteps > 0 && speed > 0 ? input.tpSteps / speed : Number(input.tpPrice) || 0) : 0;   // seconds a teleport charge must save
+    // The value model shared by the search and the Reroll advice: skill priorities, objective (xp / levels / balanced), even-progress bonus, task weight rules, lucky and drop boosts.
+    // lvVal(sk) = weighted levels of an XP map {skill: xp}; actW(m) = the task weight of an option. Pure: the same input gives the same numbers in the page, the worker and node.
+    function makeValuer(input) {
+      const tbl = input.table, SK = input.skills || {};
       const wC = input.wCombat != null ? Math.max(0, Number(input.wCombat)) : 1;
       const COMBAT = new Set(['slay', 'spirit', 'life', 'dodge', 'defend', 'strike', 'heft', 'sight', 'draw', 'surge', 'focus', 'fortify']);   // Vigor is trained by plain skilling tasks, so it is not discounted as a combat skill
       const prio = input.prio || {};
-      const stayCfg = input.stay ? { pen: Number.isFinite(Number(input.stay.pen)) ? Math.max(0, Number(input.stay.pen)) : MOVE_PEN_S, act: Number.isFinite(Number(input.stay.act)) ? Math.max(0, Number(input.stay.act)) : ACT_PEN_S, floor: Math.min(1, Math.max(0, input.stay.floor != null && Number.isFinite(Number(input.stay.floor)) ? Number(input.stay.floor) : 0.85)) } : null;
       // "Even progress": no favourites. Skills in the lowest 10-level band count most, the next band a little, the rest normal.
       const evenBand = (() => {
         if (!prio._even) return null;
@@ -254,6 +245,27 @@
       const REF = (() => { const a = Object.keys(SK).map(realSpan).filter(x => x > 0).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : 20000; })();
       const spanOf = k => { const r = realSpan(k); return !r ? 0 : objective === 'levels' ? r : objective === 'balanced' ? Math.sqrt(r * REF) : REF; };
       const lvVal = sk => { let v = 0; for (const k in sk) { const sp = spanOf(k); if (sp) v += wOf(k) * sk[k] / sp; } return v; };
+      const TW = (input.taskW || []).filter(r => r && r.match && Number.isFinite(Number(r.mult))).map(r => ({ alts: String(r.match).toLowerCase().split('|').map(x => x.trim()).filter(Boolean), mult: Number(r.mult) }));
+      const luckyW = Math.max(1, Number(input.luckyBoost) || 1);
+      const dropW = Math.max(1, Number(input.dropBoost) || 1);
+      const bdW = m => (m && m.boostDrops > 0 ? dropW : 1);   // mobs that can still drop an XP-boost item you have not logged
+      const actW = m => { if (m && m.lucky && luckyW > 1) return luckyW * bdW(m); const a = m && typeof m.act === 'string' ? m.act.toLowerCase() : ''; const bd = bdW(m); if (!a) return bd; for (const r of TW) if (r.alts.some(x => a.includes(x))) return r.mult * bd; return bd; };
+      return { wC, COMBAT, wOf, objective, realSpan, REF, spanOf, lvVal, TW, luckyW, dropW, bdW, actW };
+    }
+    // The three paths (Skilling / Combat / Quests), compared in levels per hour. Every option carries m = {t: action seconds, k: 'skill'|'slay',
+    // sk: {skill: xp}, v: weighted levels it is worth, qv: levels of quest credit}. A path maximises its own kind of value per hour of "effective"
+    // time = task time + walking + lam per teleport charge used (+ a large penalty per forced teleport on a foot plan). All three are then
+    // scored the same way, exact weighted levels gained per real hour, so combat's multi-skill XP and a quest reward compare with plain skilling.
+    function* buildPaths(P) {
+      const { rows, head, crystals, speed, curPlan, thr0, chargeThr, input, hm, qi, n } = P;
+      const tbl = input.table, SK = input.skills;
+      const hasM = !!tbl && !!SK && rows.every(r => r.opts.every(o => o.m && Number.isFinite(o.m.t) && o.m.sk));
+      if (!hasM) return { available: false };
+      const tpOn = input.tpMode !== 'foot' && thr0 != null;
+      const footLock = input.tpMode === 'foot' && thr0 != null;
+      const lam = tpOn ? Math.max(0, input.tpSteps > 0 && speed > 0 ? input.tpSteps / speed : Number(input.tpPrice) || 0) : 0;   // seconds a teleport charge must save
+      const { wC, COMBAT, wOf, objective, realSpan, REF, spanOf, lvVal, TW, luckyW, dropW, bdW, actW } = makeValuer(input);
+      const stayCfg = input.stay ? { pen: Number.isFinite(Number(input.stay.pen)) ? Math.max(0, Number(input.stay.pen)) : MOVE_PEN_S, act: Number.isFinite(Number(input.stay.act)) ? Math.max(0, Number(input.stay.act)) : ACT_PEN_S, floor: Math.min(1, Math.max(0, input.stay.floor != null && Number.isFinite(Number(input.stay.floor)) ? Number(input.stay.floor) : 0.85)) } : null;
       Object.keys(qi).forEach(nm => { qi[nm].lv = lvVal(qi[nm].xpBy || {}); });
       // The quest step the running task already completes: a queued stop for the same step would add nothing.
       const headStep = {};
@@ -266,11 +278,6 @@
       rows.forEach(r => { const seen = new Set(); r.opts.forEach(o => (o.m.quest || []).forEach(cq => { if (cq.exact || cq.current) seen.add(cq.name + '#' + cq.step); })); seen.forEach(k => { copyN[k] = (copyN[k] || 0) + 1; }); });
       const copiesOf = (nm, step) => Math.max(1, copyN[nm + '#' + step] || 1);
       const attrQv = m => (m.quest || []).filter(cq => cq.current && headStep[cq.name] !== cq.step).reduce((a, cq) => { const info = qi[cq.name]; return info ? a + (info.lv || 0) / Math.max(1, info.steps - info.current) / copiesOf(cq.name, cq.step) : a; }, 0);
-      const TW = (input.taskW || []).filter(r => r && r.match && Number.isFinite(Number(r.mult))).map(r => ({ alts: String(r.match).toLowerCase().split('|').map(x => x.trim()).filter(Boolean), mult: Number(r.mult) }));
-      const luckyW = Math.max(1, Number(input.luckyBoost) || 1);
-      const dropW = Math.max(1, Number(input.dropBoost) || 1);
-      const bdW = m => (m && m.boostDrops > 0 ? dropW : 1);   // mobs that can still drop an XP-boost item you have not logged
-      const actW = m => { if (m && m.lucky && luckyW > 1) return luckyW * bdW(m); const a = m && typeof m.act === 'string' ? m.act.toLowerCase() : ''; const bd = bdW(m); if (!a) return bd; for (const r of TW) if (r.alts.some(x => a.includes(x))) return r.mult * bd; return bd; };
       rows.forEach(r => r.opts.forEach(o => { o.m.v = lvVal(o.m.sk) * actW(o.m); o.m.qv = qLv(o.m); }));
       hm.v = lvVal(hm.sk || {}) * actW(hm); hm.qv = hm.quest ? qLv(hm, true) : (hm.qv || 0);
       // The same task as the one before it (same activity or mob at the same node) needs no new set-up: no overhead. An option that does not name its activity always pays it.
@@ -722,7 +729,7 @@
       return { ok: checks.every(c => c.ok), checks };
     }
 
-    return { setData, node, dist, simulate, optimize, optimizeGen, selfCheck, rowIds, THRESH, TASK_OVERHEAD_S };
+    return { setData, node, dist, simulate, optimize, optimizeGen, selfCheck, rowIds, makeValuer, THRESH, TASK_OVERHEAD_S };
   }
   //#core-end
 
@@ -1283,8 +1290,12 @@ postMessage({ t: 'ready' });`;
       const qq = bridge.quests && bridge.quests[c.name];
       return qq ? sum + qq.xp / Math.max(1, qq.steps - qq.current) : sum;
     }, 0);
+    // A slay task really takes and pays more than the bridge says (docs/DATA-ANALYSIS-2026-12.md: time x1.31, XP x1.49 over 61 finished tasks, so XP an hour x1.14), measured by the
+    // Task Log over the player's own tasks (task-log.js slayK; 1.00 while an Extender or Reducer is worn and not measured yet, since the bridge already counts it). Without it slay was
+    // under-valued by about 14% an hour in every comparison with skilling. Null when the correction is off.
+    const slayAdj = (() => { try { const k = window.__ccTaskLog && window.__ccTaskLog.slayK ? window.__ccTaskLog.slayK() : null; return k && !k.off && k.t > 0 && k.x > 0 && (k.t !== 1 || k.x !== 1) ? k : null; } catch (e) { return null; } })();
     // Per-skill XP of an option, and what it is worth in LEVELS (xp / the XP its skill's next level costs).
-    const skMap = bo => {
+    const skMap0 = bo => {
       const sk = {};
       if (bo.combat) { const cb = bo.combat, add = (k, v) => { if (k && v > 0) sk[k] = (sk[k] || 0) + v; }; add('slay', cb.slay); add('spirit', cb.spirit); add(cb.chosenSkill, cb.chosen); add('life', cb.life); add(cb.secSkill, cb.sec); }
       else if (bo.skill) sk[bo.skill] = bo.totalXp;   // the bridge's XP already includes the skill's bonus
@@ -1292,6 +1303,7 @@ postMessage({ t: 'ready' });`;
       if (bo.lucky) { const l = bo.combat ? (bo.combat.slay || 0) + (bo.combat.chosen || 0) : sk[bo.skill] || 0; if (l > 0) sk.luck = (sk.luck || 0) + l; }
       return sk;
     };
+    const skMap = bo => { const sk = skMap0(bo); if (slayAdj && bo.kind === 'slay') Object.keys(sk).forEach(k => { sk[k] *= slayAdj.x; }); return sk; };
     const spanOf = k => { const L = bridge && bridge.skills && bridge.skills[k]; if (!L || !xpTbl) return 0; const a = xpTbl[L.level], b = xpTbl[L.level + 1]; return a != null && b != null && b > a ? b - a : 0; };
     const lvVal = sk => Object.keys(sk).reduce((a, k) => { const sp = spanOf(k); return sp ? a + sk[k] / sp : a; }, 0);
     const questLv = bo => (bo.quest || []).filter(c => c.current).reduce((sum, c) => {
@@ -1304,8 +1316,9 @@ postMessage({ t: 'ready' });`;
       const bo = sl && sl.options[oidx];
       if (!bo || !Number.isFinite(bo.timeSec) || !Number.isFinite(bo.totalXp)) return null;
       // Slay options: total XP across Slay + combat skills (bridge `combat`); skills: dashboard XP x XP bonus.
-      const xp = bo.combat ? bo.combat.total : bo.totalXp;
-      const tm = bo.combat && Number.isFinite(bo.combat.timeSec) ? bo.combat.timeSec : bo.timeSec;
+      const kc = bo.kind === 'slay' ? slayAdj : null;
+      const xp = (bo.combat ? bo.combat.total : bo.totalXp) * (kc ? kc.x : 1);
+      const tm = (bo.combat && Number.isFinite(bo.combat.timeSec) ? bo.combat.timeSec : bo.timeSec) * (kc ? kc.t : 1);
       const sk = skMap(bo);
       return { t: tm, x: xp, q: questValue(bo), skill: bo.skill, act: bo.act, lucky: !!bo.lucky, boostDrops: bo.boostDrops || 0, quest: bo.quest, k: bo.kind === 'slay' ? 'slay' : 'skill', sk, v: lvVal(sk), qv: questLv(bo) };
     };
@@ -1338,7 +1351,7 @@ postMessage({ t: 'ready' });`;
     try { const pv = window.__ccPluginSettings && window.__ccPluginSettings.get('routePriorities'); input.prio = pv && typeof pv === 'object' ? pv : PRIO_DEFAULT; } catch (e) { input.prio = PRIO_DEFAULT; }
     // Gathering against processing: every gathering skill's priority is multiplied by this ratio (1 = as set above; 1.5 = a gathering level is worth half as much again)
     { const gr = gatherRatio(); if (gr !== 1) { const sc = {}; Object.keys(input.prio).forEach((k) => { sc[k] = GATHER_SK.includes(k) ? input.prio[k] * gr : input.prio[k]; }); GATHER_SK.forEach((k) => { if (sc[k] == null) sc[k] = gr; }); input.prio = sc; } }
-    if (bridge && bridge.head && Number.isFinite(bridge.head.timeSec)) input.hm = { t: bridge.head.combat && Number.isFinite(bridge.head.combat.timeSec) ? bridge.head.combat.timeSec : bridge.head.timeSec, x: bridge.head.combat ? bridge.head.combat.total : (bridge.head.totalXp || 0) * (1 + (bridge.head.xpBonus || 0)) };
+    if (bridge && bridge.head && Number.isFinite(bridge.head.timeSec)) { const hk = bridge.head.kind === 'slay' ? slayAdj : null; input.hm = { t: (bridge.head.combat && Number.isFinite(bridge.head.combat.timeSec) ? bridge.head.combat.timeSec : bridge.head.timeSec) * (hk ? hk.t : 1), x: (bridge.head.combat ? bridge.head.combat.total : (bridge.head.totalXp || 0) * (1 + (bridge.head.xpBonus || 0))) * (hk ? hk.x : 1) }; }
     if (bridge && input.hm) { const hsk = skMap(bridge.head); Object.assign(input.hm, { sk: hsk, v: lvVal(hsk), lucky: !!bridge.head.lucky, boostDrops: bridge.head.boostDrops || 0, act: bridge.head.act, k: bridge.head.kind === 'slay' ? 'slay' : 'skill', qv: questLv(bridge.head), quest: bridge.head.quest }); }
     if (allLocked) { calcRun++; calc = null; result = null; noQueue = true; render(); return; }
     input.fp = fingerprint(q, input, bridge);
@@ -1365,6 +1378,7 @@ postMessage({ t: 'ready' });`;
       }
       if (result) { noteChange(input); rememberPaths(input, result, input.fp); }
       calc = null;
+      try { rrAdvice(); } catch (e) { /* advice is optional */ }   // keeps the marker on the queue rows up to date even while the panel is closed
       if (!silent || visKey() !== shownKey) render();   // a silent refresh that changes nothing you can see redraws nothing
       maybeNotify();
       if (result) { variantsFull = {}; runVariants(input, run); }
@@ -1737,6 +1751,18 @@ postMessage({ t: 'ready' });`;
 #cc-route-panel .rt-q .nm i.up{color:var(--cc-good)}
 #cc-route-panel .rt-q .nm i.dn{color:var(--cc-bad)}
 #cc-route-panel .rt-q .nm i.mut{color:var(--cc-text-faint)}
+#cc-route-panel .rt-rrhd{align-items:center}#cc-route-panel .rt-rrtg{background:none;border:0;padding:0;margin:0;font:inherit;font-size:11px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--cc-text-dim);cursor:pointer;font-variant-numeric:tabular-nums}
+#cc-route-panel .rt-rrtg:hover{color:var(--cc-text)}
+#cc-route-panel .rt-rrnote{font-size:11px;line-height:1.35;margin:0 0 4px;overflow-wrap:anywhere;cursor:help}
+#cc-route-panel .rt-rrr{display:grid;grid-template-columns:20px minmax(0,1fr) auto 52px 52px;align-items:center;column-gap:8px;padding:4px 8px 4px 4px;margin-top:2px;border-radius:var(--cc-r-sm,8px);background:var(--cc-bg-3);border:1px solid transparent;cursor:help;font-variant-numeric:tabular-nums}
+#cc-route-panel .rt-rrr:hover{background:var(--cc-bg-hover);border-color:var(--cc-text-faint)}
+#cc-route-panel .rt-rrr.reroll{border-color:color-mix(in srgb,var(--cc-accent) 55%,transparent);background-image:linear-gradient(90deg,color-mix(in srgb,var(--cc-accent) 12%,transparent),transparent 70%)}
+#cc-route-panel .rt-rrr .nm{text-align:center;font-size:12px;font-weight:700;color:var(--cc-text-dim)}
+#cc-route-panel .rt-rrr .mid{display:flex;flex-direction:column;min-width:0}#cc-route-panel .rt-rrr .tt{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cc-route-panel .rt-rrr .sb{font-size:10.5px;color:var(--cc-text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cc-route-panel .rt-rrr .pc{font-size:11px;color:var(--cc-text-dim);white-space:nowrap}
+#cc-route-panel .rt-rrr .vd{font-size:11px;font-weight:700;text-align:center;border-radius:99px;padding:1px 0;background:var(--cc-bg-2);color:var(--cc-text-dim);white-space:nowrap}
+#cc-route-panel .rt-rrr.reroll .vd{background:var(--cc-accent);color:var(--cc-accent-ink,#10101a)}#cc-route-panel .rt-rrr.marginal .vd{color:var(--cc-text);border:1px solid var(--cc-text-faint)}
+#cc-route-panel .rt-rrr .gn{font-size:11px;text-align:right;color:var(--cc-text-dim);white-space:nowrap}#cc-route-panel .rt-rrr.reroll .gn{color:var(--cc-good);font-weight:700}
 #cc-route-panel .rt-q .tl{position:relative;width:34px;height:34px;display:grid;place-items:center;border:3px solid var(--k);border-radius:7px;background:var(--cc-bg-2);box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.5)}
 #cc-route-panel .rt-q .tl img{width:78%;height:78%;image-rendering:pixelated;margin:0}
 #cc-route-panel .rt-q .tl em{position:absolute;right:-7px;bottom:-6px;font-style:normal;font-size:12px;line-height:1}
@@ -2148,6 +2174,54 @@ postMessage({ t: 'ready' });`;
     lb.appendChild(ck); lb.appendChild(document.createTextNode(' show old numbers')); lab.appendChild(lb);
     body.appendChild(lab);
     body.appendChild(orderList(view, showOld));
+    rerollSection(body);
+  }
+
+  // ---- Reroll advice: for each queued row, is a reroll worth its credits? (overlay/reroll-advice.js does the maths; DISPLAY ONLY: nothing is rerolled, picked or pressed here)
+  let rrOpen = true; try { rrOpen = localStorage.getItem('cc-route-rr') !== '0'; } catch (e) { /* default */ }
+  function rrAdvice() {
+    const RR = window.__ccRerollAdvice; if (!RR || !RR.advise || !result || !result.paths || !result.paths.available || !lastInput) return null;
+    return RR.advise({ input: lastInput, result, kind: tabKey(result.paths) === 'combat' ? 'combat' : 'skill' });
+  }
+  const rrGain = (sec) => (sec < 90 ? '+' + Math.round(sec) + ' s' : '+' + (sec / 60 >= 10 ? Math.round(sec / 60) : (sec / 60).toFixed(1)) + ' min');
+  const rrPct = (p) => (p < 0.5 ? 'bottom ' + Math.max(1, Math.round(p * 100)) + '%' : 'top ' + Math.max(1, Math.round((1 - p) * 100)) + '%');
+  const rrN = (v) => (v >= 10 ? String(Math.round(v)) : v.toFixed(1));
+  function rrWhy(r, adv) {
+    const g = rrGain(r.gainSec) + (r.gainXp != null ? ' (about ' + fmtXp(r.gainXp) + ' xp)' : ''), c = r.cost + ' credits';
+    const lk = r.gainSecNoLucky < r.gainSec * 0.6 ? ' Most of that is the chance of a Lucky task (without it: ' + rrGain(r.gainSecNoLucky) + ').' : '';
+    if (r.protect) return 'This row holds a quest step you need. A reroll would throw it away, so keep it.';
+    if (r.verdict === 'reroll') return 'This row is in the worst ' + Math.max(1, Math.round(r.pSlot * 100)) + '% of new rows: a reroll gains about ' + g + ' of play for ' + c + '.' + lk + ' Your credits allow about ' + rrN(adv.budget.rerollsPerRow) + ' rerolls per row.';
+    if (r.verdict === 'marginal') return 'A reroll gains about ' + g + ' for ' + c + '.' + lk + ' Worth it only when you have credits to spare.';
+    return 'This row is better than ' + Math.round(r.pSlot * 100) + '% of new rows. A reroll gains only about ' + g + ' on average, which is not worth ' + c + '.' + lk;
+  }
+  function rerollSection(body) {
+    let adv = null; try { adv = rrAdvice(); } catch (e) { adv = null; }
+    if (!adv || !adv.available) return;
+    const n = adv.rows.filter((r) => r.verdict === 'reroll').length, box = h('div', 'rt-rr');
+    const hd = h('div', 'rt-h rt-listhd rt-rrhd'); hd.appendChild(h('span', null, 'Reroll advice')); hd.appendChild(h('span', 'rt-sp'));
+    const tg = h('button', 'rt-rrtg', (n ? n + ' worth a reroll' : 'none worth a reroll') + (rrOpen ? ' ▾' : ' ▸')); tg.type = 'button';
+    tg.addEventListener('click', (e) => { e.stopPropagation(); rrOpen = !rrOpen; try { localStorage.setItem('cc-route-rr', rrOpen ? '1' : '0'); } catch (er) { /* kept for this session */ } render(); });
+    hd.appendChild(tg); box.appendChild(hd);
+    if (rrOpen) {
+      const bg = adv.budget, note = h('div', 'rt-rrnote rt-dim', Math.round(adv.credits).toLocaleString('en-US') + ' credits · ' + adv.rows[0].cost + ' per reroll · about ' + rrN(bg.rerollsPerRow) + ' rerolls a row, so a row in the worst ' + Math.round(adv.rows[0].q * 100) + '% of new rows is worth one');
+      tipOn(note, { t: 'What your credits allow', b: 'Credits are only used for rerolls. You earn about ' + bg.income.toFixed(1) + ' an hour (1 per skilling task) and have ' + Math.round(adv.credits).toLocaleString('en-US') + ' saved, which is spent over about ' + bg.drawH + ' hours. That is ' + bg.perRow.toFixed(1) + ' credits for each queued row. Rerolling a row until it is better than that share of new rows costs exactly that.', f: 'Advice only. You press the game’s own Reroll button.' });
+      box.appendChild(note);
+      adv.rows.forEach((r, i) => {
+        const o = r.best, rr = result.rows && result.rows[r.idx] ? result.rows[r.idx] : null, node = rr && rr.opts[r.pick] ? envOf().name(rr.opts[r.pick].node) : '', nm = String(o.label || o.act || '?').replace(/_/g, ' ');
+        const row = h('div', 'rt-rrr ' + r.verdict);
+        row.appendChild(h('span', 'nm', String(i + 1)));
+        const mid = h('span', 'mid'); mid.appendChild(h('span', 'tt', nm)); mid.appendChild(h('span', 'sb', (node ? node + ' · ' : '') + fmtT(o.t) + (r.pick !== r.sel ? ' · best option, not your pick' : ''))); row.appendChild(mid);
+        row.appendChild(h('span', 'pc', rrPct(r.pSlot)));
+        row.appendChild(h('span', 'vd', r.protect ? 'Quest' : r.verdict === 'reroll' ? 'Reroll' : r.verdict === 'marginal' ? 'Maybe' : 'Keep'));
+        row.appendChild(h('span', 'gn', r.verdict === 'keep' ? '' : rrGain(r.gainSec)));
+        tipOn(row, { t: (r.verdict === 'reroll' ? 'Reroll is worth it' : r.verdict === 'marginal' ? 'A reroll is marginal' : 'Keep this row') + ' · ' + nm, b: rrWhy(r, adv),
+          rows: [['Expected gain', rrGain(r.gainSec) + (r.gainXp != null ? ' · ' + fmtXp(r.gainXp) + ' xp' : ''), r.verdict === 'reroll' ? 'g' : ''], ['Without a Lucky task', rrGain(r.gainSecNoLucky)], ['Price', r.cost + ' credits']], f: 'Advice only. You press the game’s own Reroll button.' });
+        row.addEventListener('mouseenter', () => { clearHl(); if (rr) { try { if (window.__ccBar && window.__ccBar.highlight) window.__ccBar.highlight(qKey(rr), qNth(rr), rr.opts[r.pick].node); } catch (e) { /* bar not there */ } } });
+        row.addEventListener('mouseleave', clearHl);
+        box.appendChild(row);
+      });
+    }
+    body.appendChild(box);
   }
 
   function stopsList(c, noTp) {

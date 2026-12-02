@@ -62,6 +62,16 @@ Inside the game, **Settings → Plugins** has a switch and options for each feat
 2. In the game open **Settings → Plugins → Chat Relay** and press **Open wizard** (also in the ScapeLite menu). It explains which channels and roles you need, takes each webhook, checks it, and has a **Test this channel** button. The full guide, with a troubleshooting list, is [DISCORD-RELAY-SETUP.md](DISCORD-RELAY-SETUP.md).
 3. Webhook addresses are secrets: they are kept only in your private ScapeLite folder, never in the installer or the repository. (From a source checkout the files are `overlay/*-config.json`, git-ignored; `overlay/README.md` lists every option.)
 
+## Install in Edge / Chrome (browser extension, no app)
+
+Each release also carries `ScapeLite-Extension-<version>.zip` (and a `.sha256`). It runs the same panels on play.scapewatch.com in a normal browser tab, without the app or the Steam launch flags.
+
+1. Download the zip from the latest release and unzip it into a folder that stays.
+2. Edge: open `edge://extensions`; Chrome: `chrome://extensions`. Switch on **Developer mode**, press **Load unpacked**, pick the unzipped folder.
+3. Open https://play.scapewatch.com/ and sign in. The browser shows a "ScapeLite started debugging this browser" bar for a second or two while it attaches the game data.
+
+The Discord relay, digest, clan hiscores, raid summary and clan board also run in the extension: put the webhooks on its options page and choose who posts (the default is nobody, so it can never double an app that already posts). Details and limits: [extension/README.md](../extension/README.md).
+
 ## Troubleshooting
 
 - **Dashboard says "Waiting for the game"** — the launch option is missing or the game was started before you saved it. Fully close and relaunch Scapewatch.

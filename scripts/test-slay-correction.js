@@ -15,7 +15,7 @@ function load(setting) {
   const ctx = { window: win, document: { hidden: true, createElement: () => ({}), body: {} }, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     setInterval: () => 1, clearInterval() {}, setTimeout, Date, Math, JSON, Number, Set, Map, Object, Array, Blob: function () {}, URL: {}, console };
   vm.runInNewContext(src, ctx);
-  return { T: win.__ccTaskLog, store };
+  return { T: win.__ccTaskLog, store, win };
 }
 // a finished slay task: predicted 1000 s and 10000 XP, took 1000 * tr seconds, paid 10000 * xr
 const task = (i, tr, xr, extra) => Object.assign({ ts: 1000 + i, kind: 'slay', completed: true, partial: false, done: 70, qty: 70, lucky: false, secs: { total: 1000 * tr + 200, acting: 1000 * tr }, xp: { slay: 4000 * xr, heft: 6000 * xr, luck: 99999 }, pred: { dash: 1000, xp: 10000 }, v: 2 }, extra || {});
@@ -47,7 +47,7 @@ test('skilling tasks never count', () => {
 });
 test('slayK reads the Task Log, gives the label and the switch turns it off', () => {
   const on = load(); on.store['cc-task-log'] = JSON.stringify(many(10, 1.4, 1.6));
-  const k = on.T.slayK(); near(k.t, 1.4); assert(/Measured correction/.test(k.text) && /last 10 finished slay tasks/.test(k.text) && /XP an hour is not changed/.test(k.text), k.text);
+  const k = on.T.slayK(); near(k.t, 1.4); assert(/Measured correction/.test(k.text) && /last 10 finished slay tasks/.test(k.text) && /XP an hour on a card is the game/.test(k.text), k.text);
   const est = load(); const e = est.T.slayK(); near(e.t, 1.5); assert(/Estimated correction/.test(e.text), e.text);
   const off = load(false); off.store['cc-task-log'] = JSON.stringify(many(10, 1.4, 1.6)); const o = off.T.slayK(); near(o.t, 1); near(o.x, 1); assert.strictEqual(o.off, true);
 });
@@ -59,7 +59,46 @@ test('the queue and the option cards use it for slay totals and not for XP an ho
   const q = fs.readFileSync(path.join(__dirname, '..', 'overlay', 'ui-queue.js'), 'utf8'), b = fs.readFileSync(path.join(__dirname, '..', 'overlay', 'ui-bar.js'), 'utf8');
   assert(/timeSec: \(op\.timeSec \|\| 0\) \* \(sk \? sk\.t : 1\)/.test(q) && /xp: \(op\.totalXp \|\| 0\) \* \(sk \? sk\.x : 1\)/.test(q) && /xpHr: op\.xpHr/.test(q), 'queue: time and XP carry it, xpHr does not');
   assert(/fmtTime\(o\.timeSec \* \(sk \? sk\.t : 1\)\)/.test(b) && /num\(o\.totalXp \* \(sk \? sk\.x : 1\)\)/.test(b) && /L\.push\(\['XP \/ hour', num\(o\.xpHr\)\]\)/.test(b), 'option card: time and XP carry it, XP / hour does not');
-  const ra = fs.readFileSync(path.join(__dirname, '..', 'overlay', 'route-advisor.js'), 'utf8'); assert(!/slayK/.test(ra), 'the Route Advisor never sees it');
+  // (2026-12) the Route Advisor and the Lever Advisor DO use it, as time and XP factors, so slay is compared with skilling on what it really takes and pays
+  const ra = fs.readFileSync(path.join(__dirname, '..', 'overlay', 'route-advisor.js'), 'utf8'), la = fs.readFileSync(path.join(__dirname, '..', 'overlay', 'lever-advisor.js'), 'utf8');
+  assert(/slayAdj/.test(ra) && /bo\.kind === 'slay' \? slayAdj/.test(ra) && /kc \? kc\.x : 1/.test(ra) && /kc \? kc\.t : 1/.test(ra), 'the Route Advisor puts the factors on a slay option’s XP and time');
+  assert(/hk \? hk\.t : 1/.test(ra) && /hk \? hk\.x : 1/.test(ra), 'and on the running task');
+  assert(/slayK/.test(la) && /info\.sec \* kills \* kc\.t/.test(la) && /info\.xpKill \* kills \* kc\.x/.test(la), 'the Lever Advisor slay page puts them on the time and XP of a mob');
+});
+
+// ---- (2026-12) the correction is learned from rows whose prediction already counts the Extender / Reducer (pred.ext), so it is never counted twice
+const tagged = (i, tr, xr, ext, extra) => task(i, tr, xr, Object.assign({ pred: { dash: 1000, xp: 10000, ext, sk: { slay: 5000, strike: 3000, life: 2000 } }, xp: { slay: 5000 * xr, strike: 3000 * xr, life: 2000 * xr, luck: 99999, cook: 77777 } }, extra || {}));
+const taggedMany = (n, tr, xr, ext) => Array.from({ length: n }, (_, i) => tagged(i, tr, xr, ext));
+test('a special worn and no tagged row yet: no correction at all (the numbers already count it), not the 1.31 of the old rows', () => {
+  const { T } = load(); const k = T.slayFactorOf(many(20, 1.31, 1.49), true);
+  near(k.t, 1); near(k.x, 1); assert.strictEqual(k.measured, false); assert.strictEqual(k.none, true);
+});
+test('a special worn: learned from the tagged rows that also had one, the old untagged rows are ignored', () => {
+  const { T } = load(); const k = T.slayFactorOf(many(20, 1.31, 1.49).concat(taggedMany(8, 0.9, 1.02, 1.5385)), true);
+  near(k.t, 0.9); near(k.x, 1.02); assert.strictEqual(k.measured, true); assert.strictEqual(k.n, 8); assert.strictEqual(k.special, true);
+});
+test('no special worn: tagged rows without one first, then the older rows as before (marked legacy), then the estimate', () => {
+  const { T } = load();
+  const a = T.slayFactorOf(taggedMany(6, 1.2, 1.3, 1).concat(taggedMany(9, 0.9, 1.0, 1.54).map((r, i) => Object.assign(r, { ts: 5000 + i }))), false); near(a.t, 1.2); near(a.x, 1.3);
+  const b = T.slayFactorOf(many(10, 1.31, 1.49), false); near(b.t, 1.31); assert.strictEqual(b.legacy, true); assert.strictEqual(b.measured, true);
+  const c = T.slayFactorOf([], false); near(c.t, 1.5); assert.strictEqual(c.measured, false);
+});
+test('with fewer than 5 rows of the same loadout kind but enough tagged rows overall, all tagged rows teach it', () => {
+  const { T } = load(); const k = T.slayFactorOf(taggedMany(3, 1.2, 1.2, 1).concat(taggedMany(4, 1.0, 1.0, 1.54).map((r, i) => Object.assign(r, { ts: 5000 + i }))), true);
+  assert.strictEqual(k.measured, true); assert.strictEqual(k.n, 7);
+});
+test('XP is compared over the skills the prediction covers: a hand craft (Cook XP) and Luck XP in the row do not raise it', () => {
+  const { T } = load(); near(T.slayFactorOf(taggedMany(8, 1, 1, 1.5), true).x, 1);
+});
+test('a manual row teaches nothing', () => {
+  const { T } = load(); const k = T.slayFactorOf(taggedMany(8, 1, 1, 1.5).map((r, i) => Object.assign(r, { manual: i < 5 })), true);
+  assert.strictEqual(k.measured, false, 'three clean rows are too few');
+});
+test('slayK asks the bridge whether a special is worn and says which it is', () => {
+  const mkw = (worn) => { const l = load(); l.win.__ccBridge = { slaySpecial: () => (worn ? { id: 'extender_t2' } : null) }; return l; };
+  const on = mkw(true); on.store['cc-task-log'] = JSON.stringify(many(10, 1.31, 1.49));
+  const k = on.T.slayK(); near(k.t, 1); assert(/Not measured yet with your Extender or Reducer/.test(k.text) && /no correction/.test(k.text), k.text);
+  const on2 = mkw(true); on2.store['cc-task-log'] = JSON.stringify(taggedMany(8, 1.1, 1.2, 1.54)); const k2 = on2.T.slayK(); near(k2.t, 1.1); near(k2.rate, 1.2 / 1.1); assert(/Extender or Reducer counted/.test(k2.text), k2.text);
 });
 
 console.log('\n' + (failed ? 'FAILED' : 'PASSED') + ': ' + pass + ' passed, ' + failed + ' failed');
